@@ -6,7 +6,7 @@ import logging
 import threading
 import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import httpx
 from tenacity import (
@@ -19,6 +19,26 @@ from tenacity import (
 from thara.config import USER_AGENT, settings
 
 log = logging.getLogger(__name__)
+# httpx logs full request URLs (including query-string credentials) at INFO
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+SECRET_PARAMS = {"key", "api_key", "apikey", "token", "access_token", "email", "password", "secret",
+                 # presigned object-store redirects (e.g. HDX → S3) carry short-lived signed credentials
+                 "x-amz-security-token", "x-amz-signature", "x-amz-credential", "signature", "sig"}
+
+
+def redact_url(url) -> str:
+    """URL with credential-like query values replaced, safe for manifests, logs and error messages."""
+    u = urlparse(str(url))
+    if not u.query:
+        return str(url)
+    q = [(k, "REDACTED" if k.lower() in SECRET_PARAMS else v) for k, v in parse_qsl(u.query, keep_blank_values=True)]
+    return urlunparse(u._replace(query=urlencode(q)))
+
+
+def _raise_for_status(r: httpx.Response) -> None:
+    if r.is_error:
+        raise httpx.HTTPStatusError(f"HTTP {r.status_code} for {redact_url(r.url)}", request=r.request, response=r)
 
 
 class RetryableHTTPError(Exception):
@@ -71,7 +91,7 @@ def get_json(url: str, params: dict | None = None, headers: dict | None = None, 
         r = c.get(url, params=params)
         if r.status_code in (429, 500, 502, 503, 504, 520, 521, 522, 524):
             raise RetryableHTTPError(f"{r.status_code} for {url}")
-        r.raise_for_status()
+        _raise_for_status(r)
         return r.json()
 
 
@@ -87,14 +107,14 @@ def download(url: str, dest: Path, params: dict | None = None, headers: dict | N
     with client(headers, timeout) as c, c.stream("GET", url, params=params) as r:
         if r.status_code in (429, 500, 502, 503, 504, 520, 521, 522, 524):
             raise RetryableHTTPError(f"{r.status_code} for {url}")
-        r.raise_for_status()
+        _raise_for_status(r)
         with open(tmp, "wb") as f:
             for chunk in r.iter_bytes(1 << 16):
                 f.write(chunk)
                 sha.update(chunk)
                 n += len(chunk)
         meta = {
-            "final_url": str(r.url),
+            "final_url": redact_url(r.url),
             "status_code": r.status_code,
             "content_type": r.headers.get("content-type"),
             "etag": r.headers.get("etag"),

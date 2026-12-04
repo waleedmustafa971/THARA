@@ -36,6 +36,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
         await page.waitForLoadState('networkidle')
         await expect(page.locator('.skeleton')).toHaveCount(0, { timeout: 45_000 })
+        await expect(page.locator('table.data[aria-busy="true"]')).toHaveCount(0, { timeout: 45_000 })
         await expect(page.locator('.error')).toHaveCount(0)
         for (const m of await page.locator('.map-wrap').all()) await expect(m).toHaveAttribute('data-map-ready', '1')
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/${theme}${path === '/' ? '/overview' : path}.png`, fullPage: true })
@@ -58,6 +59,8 @@ test('map shows a no-data legend entry', async ({ page }) => {
 
 test('region panel opens from the famine-risk table', async ({ page }) => {
   await page.goto('/famine-risk')
+  await expect(page.locator('table.data[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 })
+  await expect(page.locator('table.data tbody tr').first()).not.toHaveText(/No rows/)
   await page.locator('table.data tbody tr').first().click()
   await expect(page.getByText('IPC Phase 3+ share over time')).toBeVisible()
 })

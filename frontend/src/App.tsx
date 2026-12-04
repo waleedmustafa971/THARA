@@ -1,7 +1,17 @@
 import { lazy, Suspense } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { Loading } from './components/ui'
+import { DEMO, useApi } from './lib/api'
 import { useTheme } from './lib/theme'
+
+function DemoBanner() {
+  const m = useApi<{ generated_at: string }>('/api/v1/_meta')
+  return (
+    <span className="badge hypo" title="Frozen copy of real API responses; not updated; simulations and optimisation disabled">
+      △ Demo snapshot · static data as of {m.data?.generated_at?.slice(0, 10) ?? '…'}
+    </span>
+  )
+}
 
 const Overview = lazy(() => import('./pages/Overview'))
 const MapPage = lazy(() => import('./pages/MapPage'))
@@ -46,6 +56,7 @@ export default function App() {
       </aside>
       <div className="main">
         <header className="topbar">
+          {DEMO && <DemoBanner />}
           <span className="small muted">Data: IPC · FEWS NET · WFP · FAO · IOM DTM · OCHA HDX/HAPI · World Bank</span>
           <span className="spacer" />
           <button onClick={toggle} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>

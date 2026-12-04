@@ -92,7 +92,7 @@ def model_d_environment(panel: pd.DataFrame, monthly: pd.DataFrame) -> dict:
     m["z_rain_deficit"] = -(m.rain_3m_pct - m.r_mu) / m.r_sd.replace(0, np.nan)
     m["z_ndvi_deficit"] = -(m.ndvi_pct - m.n_mu) / m.n_sd.replace(0, np.nan)
     m["env_stress_index"] = m[["z_rain_deficit", "z_ndvi_deficit"]].mean(axis=1, skipna=False) + \
-        0.25 * m.drought_persistence.fillna(0)
+        0.25 * m.drought_persistence  # missing persistence → missing index (never treated as 0)
     m.loc[~m.moy.isin([6, 7, 8, 9, 10, 11]), "env_stress_index"] = np.nan  # agricultural season only
     esi = m[["geo_id", "month", "z_rain_deficit", "z_ndvi_deficit", "env_stress_index"]]
     reg.store_artifact("model_d_env_stress", esi.dropna(subset=["z_rain_deficit", "z_ndvi_deficit"], how="all"))

@@ -56,7 +56,9 @@ class Prior:
 
 
 class HierarchicalGibbs:
-    def __init__(self, domains=DOMAINS, prior: Prior | None = None, n_iter=6000, burn=2000, thin=4, seed=SEED):
+    # burn-in of 6000 sweeps: the drift hyper-mean μ (only 6 rounds inform it) mixes slowly; shorter burn-in
+    # left Geweke |z| ≈ 4 for μ (diagnosed 2026-12-04; split R-hat was already < 1.01)
+    def __init__(self, domains=DOMAINS, prior: Prior | None = None, n_iter=12000, burn=6000, thin=6, seed=SEED):
         self.domains, self.prior = domains, prior or Prior()
         self.n_iter, self.burn, self.thin, self.seed = n_iter, burn, thin, seed
 
@@ -151,26 +153,59 @@ class HierarchicalGibbs:
                              "p_positive": (B > 0).mean(0)})
 
     def diagnostics(self) -> dict:
-        """Geweke-style z for each β (first 10% vs last 50% of retained draws) and effective sample size."""
-        B = np.column_stack([self.draws["mu"], self.draws["beta"]])
-        D = len(B)
-        a, b = B[: D // 10], B[D // 2:]
-        z = (a.mean(0) - b.mean(0)) / np.sqrt(a.var(0) / len(a) + b.var(0) / len(b) + 1e-12)
+        """Convergence diagnostics for μ and β.
 
-        def ess(x):
-            x = x - x.mean()
-            ac = np.correlate(x, x, "full")[len(x) - 1:] / (x @ x + 1e-12)
-            s = 0.0
-            for k in range(1, len(ac)):
-                if ac[k] < 0.05:
-                    break
-                s += ac[k]
-            return len(x) / (1 + 2 * s)
-        return {"max_abs_geweke_z": float(np.max(np.abs(z))), "min_ess_beta": float(min(ess(B[:, j]) for j in range(B.shape[1]))),
-                "draws": int(D), "sigma_mean": float(np.sqrt(self.draws["s2"]).mean()),
+        * split R-hat across chains (Gelman–Rubin; < 1.01 indicates agreement), when ≥ 2 chains;
+        * Geweke z per chain (first 10% vs last 50%) with ESS-corrected variances — the naive
+          i.i.d. variance overstates z for autocorrelated chains;
+        * total effective sample size across chains.
+        """
+        chains = getattr(self, "chains", None) or [np.column_stack([self.draws["mu"], self.draws["beta"]])]
+        P = chains[0].shape[1]
+        zmax, ess_tot = 0.0, np.zeros(P)
+        for C in chains:
+            D = len(C)
+            a, b = C[: D // 10], C[D // 2:]
+            ea = np.array([_ess(a[:, j]) for j in range(P)])
+            eb = np.array([_ess(b[:, j]) for j in range(P)])
+            z = (a.mean(0) - b.mean(0)) / np.sqrt(a.var(0) / ea + b.var(0) / eb + 1e-12)
+            zmax = max(zmax, float(np.max(np.abs(z))))
+            ess_tot += np.array([_ess(C[:, j]) for j in range(P)])
+        rhat = float("nan")
+        if len(chains) > 1:
+            n = min(len(c) for c in chains) // 2
+            S = np.stack([h for c in chains for h in (c[:n], c[n:2 * n])])  # (2m, n, P)
+            W = S.var(1, ddof=1).mean(0)
+            Bv = n * S.mean(1).var(0, ddof=1)
+            rhat = float(np.max(np.sqrt(((n - 1) / n * W + Bv / n) / W)))
+        return {"chains": len(chains), "max_split_rhat": rhat, "max_abs_geweke_z": zmax,
+                "min_ess_beta": float(ess_tot.min()),
+                "draws": int(len(self.draws["s2"])), "sigma_mean": float(np.sqrt(self.draws["s2"]).mean()),
                 "tau_round_mean": float(np.sqrt(self.draws["tc2"]).mean()),
                 "tau_state_mean": float(np.sqrt(self.draws["ta2"]).mean()),
                 "tau_locality_mean": float(np.sqrt(self.draws["tb2"]).mean())}
+
+
+def _ess(x: np.ndarray) -> float:
+    """Effective sample size (initial positive sequence, truncated at autocorrelation < 0.05)."""
+    x = x - x.mean()
+    ac = np.correlate(x, x, "full")[len(x) - 1:] / (x @ x + 1e-12)
+    s = 0.0
+    for k in range(1, len(ac)):
+        if ac[k] < 0.05:
+            break
+        s += ac[k]
+    return len(x) / (1 + 2 * s)
+
+
+def fit_chains(df: pd.DataFrame, target: str, n_chains: int = 4, **kw) -> HierarchicalGibbs:
+    """Run independent chains (different seeds) and pool their draws; keeps per-chain μ/β for R-hat."""
+    kw.pop("seed", None)
+    models = [HierarchicalGibbs(seed=SEED + k, **kw).fit(df, target) for k in range(n_chains)]
+    m = models[0]
+    m.chains = [np.column_stack([x.draws["mu"], x.draws["beta"]]) for x in models]
+    m.draws = {k: np.concatenate([x.draws[k] for x in models], 0) for k in m.draws}
+    return m
 
 
 def summarize_draws(draws: np.ndarray, lag: np.ndarray, threshold=0.2, deterioration=0.05):
@@ -187,14 +222,21 @@ def evaluate(panel: pd.DataFrame):
     for fold, trm, tem in ev.rolling_origin_splits(p["round"], 2):
         tr, te = p[trm], p[tem]
         for target, thr_target in (("phase3plus_share", "area_phase_ge3"), ("phase4plus_share", "phase4_threshold")):
-            m = HierarchicalGibbs(n_iter=3000, burn=1000, thin=2).fit(tr, target)
+            m = HierarchicalGibbs(n_iter=8000, burn=5000, thin=3).fit(tr, target)
             dr = m.predictive(te)
             s = summarize_draws(dr, te[target.replace("phase", "lag_phase", 1)].values)
             met = ev.regression_metrics(te[target], s["median"], s["q05"], s["q95"])
             y_bin = (te[target] >= 0.2 - 1e-9).astype(int)
             cm = ev.classification_metrics(y_bin, s["p_ge_threshold"])
-            rows.append({"model": f"bayes_{target}", "split_strategy": "rolling_origin", "fold": fold,
+            rows.append({"model": f"bayes_{target}", "split_strategy": "rolling_origin", "fold": fold, "n": len(te),
                          "metrics": met | {f"thr_{k}": v for k, v in cm.items() if k != "n"}})
+            # same-rows persistence baseline for the threshold task (last IPC share ≥ 20% → 0.95 else 0.05)
+            lag = te[target.replace("phase", "lag_phase", 1)]
+            p_pers = np.where(lag >= 0.2 - 1e-9, 0.95, 0.05)
+            cm_p = ev.classification_metrics(y_bin, p_pers)
+            rows.append({"model": f"persistence_{target}", "split_strategy": "rolling_origin", "fold": fold,
+                         "n": len(te), "metrics": ev.regression_metrics(te[target], lag)
+                         | {f"thr_{k}": v for k, v in cm_p.items() if k != "n"}})
             c = ev.calibration_table(y_bin, s["p_ge_threshold"])
             c["target"], c["fold"] = target, fold
             calib.append(c)
@@ -202,6 +244,21 @@ def evaluate(panel: pd.DataFrame):
                 resid.append(pd.DataFrame({"geo_id": te.geo_id.values, "round": te["round"].values,
                                            "resid": te[target].values - s["mean"]}))
     return rows, pd.concat(calib, ignore_index=True), pd.concat(resid, ignore_index=True)
+
+
+def baseline_comparison(rows: list[dict]) -> pd.DataFrame:
+    """Pooled (fold-size weighted) Bayes vs persistence on identical rows; lower is better except recall/AUC."""
+    keys = ["mae", "bias", "thr_false_negative_rate", "thr_recall", "thr_precision", "thr_brier", "thr_roc_auc"]
+    out = []
+    for r in rows:
+        out += [{"model": r["model"], "metric": k, "value": r["metrics"].get(k), "n": r["n"]} for k in keys]
+    d = pd.DataFrame(out).dropna(subset=["value"])
+    d["w"] = d.value * d.n
+    g = d.groupby(["model", "metric"], as_index=False).agg(w=("w", "sum"), n=("n", "sum"))
+    g["value"] = g.w / g.n
+    g["target"] = g.model.str.split("_", n=1).str[1]
+    g["model"] = g.model.str.split("_", n=1).str[0]
+    return g.pivot_table(index=["target", "metric"], columns="model", values="value").reset_index()
 
 
 def prior_sensitivity(train: pd.DataFrame, fc: pd.DataFrame, target="phase3plus_share") -> pd.DataFrame:
@@ -212,7 +269,7 @@ def prior_sensitivity(train: pd.DataFrame, fc: pd.DataFrame, target="phase3plus_
                 "drift prior tight (sd 0.1, ≈ persistence)": Prior(drift_sd=0.1),
                 "drift prior wide (sd 5)": Prior(drift_sd=5.0)}
     for name, pri in variants.items():
-        m = HierarchicalGibbs(prior=pri, n_iter=1500, burn=500).fit(train, target)
+        m = HierarchicalGibbs(prior=pri, n_iter=8000, burn=5000, thin=3).fit(train, target)
         s = summarize_draws(m.predictive(fc), fc["lag_phase3plus_share"].values)
         out.append({"variant": name, "mean_predicted_share": float(np.mean(s["mean"])),
                     "mean_p_ge_20pct": float(np.mean(s["p_ge_threshold"])),
@@ -221,7 +278,7 @@ def prior_sensitivity(train: pd.DataFrame, fc: pd.DataFrame, target="phase3plus_
     # structural sensitivity: drop spatial and non-IPC domains
     for name, doms in (("no spatial term", [d for d in DOMAINS if d != "spatial_gradient"]),
                        ("spatial gradient only", ["spatial_gradient"])):
-        m = HierarchicalGibbs(domains=doms, n_iter=1500, burn=500).fit(train, target)
+        m = HierarchicalGibbs(domains=doms, n_iter=8000, burn=5000, thin=3).fit(train, target)
         s = summarize_draws(m.predictive(fc), fc["lag_phase3plus_share"].values)
         out.append({"variant": name, "mean_predicted_share": float(np.mean(s["mean"])),
                     "mean_p_ge_20pct": float(np.mean(s["p_ge_threshold"])),
@@ -248,13 +305,14 @@ def missing_evidence_uncertainty(model: HierarchicalGibbs, fc: pd.DataFrame) -> 
 def run(panel: pd.DataFrame, forecast: pd.DataFrame) -> dict:
     rows, calib, resid = evaluate(panel)
     reg.store_artifact("model_b_calibration", calib)
+    reg.store_artifact("model_b_vs_persistence", baseline_comparison(rows))
     reg.store_artifact("model_b_oof_residuals", resid)
     train = panel[panel.lag_phase3plus_share.notna()].reset_index(drop=True)
     fc = forecast[forecast.lag_phase3plus_share.notna()].reset_index(drop=True)
     out = {}
     for target in ("phase3plus_share", "phase4plus_share"):
         mid = f"model_b_bayes_{target.split('_')[0]}"
-        m = HierarchicalGibbs().fit(train, target)
+        m = fit_chains(train, target, n_chains=4)
         diag = m.diagnostics()
         reg.store_artifact(f"{mid}_coefficients", m.coef_summary())
         dr = m.predictive(fc)

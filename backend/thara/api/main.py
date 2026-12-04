@@ -177,7 +177,7 @@ def observations(indicator: str | None = None, dataset_id: str | None = None, ge
         params.append(date_to)
     w = " AND ".join(where)
     total = int(q(f"SELECT count(*) n FROM observations WHERE {w}", params).n[0])
-    df = q(f"SELECT * FROM observations WHERE {w} ORDER BY observation_date DESC LIMIT ? OFFSET ?",
+    df = q(f"SELECT * FROM observations WHERE {w} ORDER BY observation_date DESC, observation_id LIMIT ? OFFSET ?",
            params + [limit, offset])
     return {"total": total, "limit": limit, "offset": offset, "items": records(df, ("attributes",))}
 
@@ -213,7 +213,7 @@ def fs_observations(level: Literal["adm0", "adm1", "adm2", "ipc_area"] = "adm2",
     if validity:
         sql += " AND json_extract_string(attributes,'$.validity_period')=?"
         params.append(validity)
-    return page(q(sql + " ORDER BY reporting_period_start DESC, geographic_name", params), limit, offset,
+    return page(q(sql + " ORDER BY reporting_period_start DESC, geographic_name, indicator, geographic_id, value", params), limit, offset,
                 ("component_geo_ids",))
 
 
@@ -457,8 +457,10 @@ def model_eval(model_id: str):
     if mv.empty:
         raise HTTPException(404, "unknown model")
     ev = q("SELECT * FROM model_evaluations WHERE model_id=? ORDER BY split_strategy, fold, metric", [model_id])
-    agg = ev.groupby(["split_strategy", "segment", "metric"]).apply(
-        lambda g: np.average(g.value, weights=g.n.clip(lower=1)), include_groups=False).rename("value").reset_index()
+    # pooled metric per (split, segment, metric), weighted by fold size; analysis models may have none
+    rows_ = [{"split_strategy": s, "segment": g_, "metric": m, "value": float(np.average(d.value, weights=d.n.fillna(1).clip(lower=1)))}
+             for (s, g_, m), d in ev.dropna(subset=["value"]).groupby(["split_strategy", "segment", "metric"])]
+    agg = pd.DataFrame(rows_, columns=["split_strategy", "segment", "metric", "value"])
     extra = {}
     for name, tbl in (("calibration", "art_model_a_calibration" if "cls" in model_id else "art_model_b_calibration"),
                       ("coefficients", f"art_{model_id}_coefficients"), ("confusion", "art_model_a_ordinal_confusion"),

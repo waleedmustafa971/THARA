@@ -80,7 +80,9 @@ export default function Scenarios() {
               <div className="grid g3">
                 <div className="card stat"><div className="label">Additional people in Phase 3+ (median)</div>
                   <div className="value">{(tot.median >= 0 ? '+' : '') + fmtPeople(tot.median)}</div>
-                  <div className="note">90% interval {fmtPeople(tot.q05)} to {fmtPeople(tot.q95)}</div></div>
+                  <div className="note">90% interval {fmtPeople(tot.q05)} to {fmtPeople(tot.q95)}
+                    {tot.localities_excluded_no_population?.length > 0 &&
+                      <> · excludes {tot.localities_excluded_no_population.length} {tot.localities_excluded_no_population.length === 1 ? 'locality' : 'localities'} without population data</>}</div></div>
                 <div className="card stat"><div className="label">Target period</div><div className="value" style={{ fontSize: 20 }}>{fmtDate(res.target_period_start)}</div>
                   <div className="note">issued {fmtDate(res.issue_month)} · {res.n_localities} localities · {res.n_draws} draws</div></div>
                 <div className="card stat"><div className="label">Interval crosses zero?</div><div className="value" style={{ fontSize: 20 }}>{tot.q05 < 0 && tot.q95 > 0 ? 'Yes' : 'No'}</div>
@@ -110,7 +112,7 @@ export default function Scenarios() {
             </>
           )}
           <Card title="Recent scenarios" sub="audit trail">
-            <DataTable rows={recent.data ?? []} maxHeight={220} cols={[
+            <DataTable rows={recent.data ?? []} loading={recent.loading} maxHeight={220} cols={[
               { key: 'created_at', label: 'When', render: (r: J) => fmtDate(r.created_at) }, { key: 'name', label: 'Name' },
               { key: 'shocks', label: 'Shocks', render: (r: J) => <code>{JSON.stringify(Object.fromEntries(Object.entries(r.shocks ?? {}).filter(([k, v]) => k.endsWith('_pct') && v)))}</code> },
             ]} />

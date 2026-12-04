@@ -35,7 +35,7 @@ def _model_and_frame():
             fc = con.execute("SELECT * FROM forecast_frame").df()
         train = panel[panel.lag_phase3plus_share.notna()].reset_index(drop=True)
         fc = fc[fc.lag_phase3plus_share.notna()].reset_index(drop=True)
-        m = B.HierarchicalGibbs(n_iter=3000, burn=1000, thin=2).fit(train, "phase3plus_share")
+        m = B.fit_chains(train, "phase3plus_share", n_chains=4)
         _MODEL_CACHE.update(m=m, fc=fc)
     return _MODEL_CACHE["m"], _MODEL_CACHE["fc"]
 
@@ -70,7 +70,8 @@ def simulate(shocks: dict, geo_ids: list[str] | None = None, n_draws: int | None
     eff = shocks.get("assistance_effect_pct", 0) / 100
     if cov and eff:
         scen = scen * (1 - cov * eff)  # assumption-based, not estimated
-    pop = fc.population.fillna(0).values
+    pop = fc.population.values.astype(float)  # NaN kept: such localities get no people count and are excluded
+    has_pop = ~np.isnan(pop)
     diff = scen - base
     rows = []
     for i, r in fc.iterrows():
@@ -82,9 +83,9 @@ def simulate(shocks: dict, geo_ids: list[str] | None = None, n_draws: int | None
                      "difference_q95": float(np.quantile(diff[:, i], 0.95)),
                      "p_baseline_ge_20pct": float((base[:, i] >= 0.2).mean()),
                      "p_scenario_ge_20pct": float((scen[:, i] >= 0.2).mean()),
-                     "additional_people_phase3plus_median": float(np.median(diff[:, i]) * pop[i])})
+                     "additional_people_phase3plus_median": float(np.median(diff[:, i]) * pop[i]) if has_pop[i] else None})
     res = pd.DataFrame(rows).sort_values("difference_median", ascending=False)
-    tot = diff @ pop
+    tot = diff[:, has_pop] @ pop[has_pop]
     sid = uuid.uuid4().hex[:10]
     with db.session() as con:
         con.execute("INSERT INTO scenario_definitions VALUES (?,?,?,?,?,?)",
@@ -102,7 +103,8 @@ def simulate(shocks: dict, geo_ids: list[str] | None = None, n_draws: int | None
         "target_period_start": str(fc.ps.iloc[0])[:10] if len(fc) else None,
         "n_localities": len(fc), "n_draws": int(base.shape[0]),
         "national_additional_people_phase3plus": {"median": float(np.median(tot)), "q05": float(np.quantile(tot, 0.05)),
-                                                  "q95": float(np.quantile(tot, 0.95))},
+                                                  "q95": float(np.quantile(tot, 0.95)),
+                                                  "localities_excluded_no_population": fc.geo_id[~has_pop].tolist()},
         "estimated_relationships": [{"term": t, "shock": s, "coef_mean": float(coef.loc[t, "mean"]),
                                      "ci90": [float(coef.loc[t, "q05"]), float(coef.loc[t, "q95"])]}
                                     for t, s in used.items() if t in coef.index],

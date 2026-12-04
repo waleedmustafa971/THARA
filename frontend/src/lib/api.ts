@@ -9,9 +9,15 @@ export type J = any
 
 const cache = new Map<string, Promise<J>>()
 
+/** Static demo snapshot mode (VITE_DEMO=1): GETs are served from /demo/*.json exported by `python -m thara.demo`. */
+export const DEMO = import.meta.env.VITE_DEMO === '1'
+export const demoKey = (path: string) => path.replace(/^\/api\/v1\//, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+
 export async function getJSON(path: string, useCache = true): Promise<J> {
   if (useCache && cache.has(path)) return cache.get(path)!
-  const p = fetch(BASE + path).then(async (r) => {
+  const url = DEMO ? `${import.meta.env.BASE_URL}demo/${demoKey(path)}.json` : BASE + path
+  const p = fetch(url).then(async (r) => {
+    if (DEMO && !r.ok) throw new Error('This view is not included in the static demo snapshot.')
     if (!r.ok) throw new Error(`${r.status} ${r.statusText}: ${(await r.text()).slice(0, 300)}`)
     return r.json()
   })
@@ -23,6 +29,7 @@ export async function getJSON(path: string, useCache = true): Promise<J> {
 }
 
 export async function postJSON(path: string, body: unknown): Promise<J> {
+  if (DEMO) throw new Error('Not available in the static demo snapshot — run the THARA API to use simulations and optimisation.')
   const r = await fetch(BASE + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

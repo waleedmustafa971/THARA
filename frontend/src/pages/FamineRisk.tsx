@@ -89,7 +89,7 @@ export default function FamineRisk() {
         {sel ? <RegionPanel geoId={sel} onClose={() => setSel(null)} /> : (
           <Card title="Localities by estimated risk" sub="click a row for details">
             {!est.data ? <Loading /> : (
-              <DataTable rows={rows} rowKey={(r) => r.geographic_id} onRowClick={(r) => setSel(r.geographic_id)} maxHeight={500}
+              <DataTable rows={rows} loading={est.loading} rowKey={(r) => r.geographic_id} onRowClick={(r) => setSel(r.geographic_id)} maxHeight={500}
                 initialSort={{ key: 'prob', dir: -1 }} search={(r) => `${r.name_en} ${r.adm1_name}`} cols={[
                   { key: 'name_en', label: 'Locality', render: (r: J) => <span>{r.name_en} <span className="muted small">{r.adm1_name}</span></span> },
                   { key: 'prob', label: target === 'p3' ? 'P(3+ ≥ 20%)' : 'P(4+ ≥ 20%)', num: true,
@@ -119,7 +119,7 @@ export default function FamineRisk() {
           <p className="small muted">Most localities sit above the 20% threshold in recent rounds (high prevalence), so low-probability bins contain few cases.</p>
         </Card>
         <Card title="Prior sensitivity" sub="do conclusions depend on prior choices?">
-          <DataTable rows={est.data?.prior_sensitivity ?? []} maxHeight={260} cols={[
+          <DataTable rows={est.data?.prior_sensitivity ?? []} loading={est.loading} maxHeight={260} cols={[
             { key: 'variant', label: 'Variant' },
             { key: 'mean_predicted_share', label: 'Mean share', num: true, render: (r: J) => fmtPct(r.mean_predicted_share, 1) },
             { key: 'mean_p_ge_20pct', label: 'Mean P(≥20%)', num: true, render: (r: J) => fmtNum(r.mean_p_ge_20pct) },
@@ -128,7 +128,7 @@ export default function FamineRisk() {
           ]} />
         </Card>
         <Card title="Missing evidence and uncertainty" sub="interval width where a domain is observed vs missing">
-          <DataTable rows={est.data?.missing_evidence ?? []} maxHeight={260} cols={[
+          <DataTable rows={est.data?.missing_evidence ?? []} loading={est.loading} maxHeight={260} cols={[
             { key: 'domain', label: 'Domain' },
             { key: 'n_observed', label: 'Observed', num: true }, { key: 'n_missing', label: 'Missing', num: true },
             { key: 'mean_ci90_width_observed', label: 'CI width (obs.)', num: true, render: (r: J) => fmtPct(r.mean_ci90_width_observed, 0) },

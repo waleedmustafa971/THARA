@@ -101,11 +101,13 @@ export interface Col<T> {
 }
 
 export function DataTable<T extends Record<string, unknown>>({
-  rows, cols, pageSize = 50, maxHeight = 460, onRowClick, selectedKey, rowKey, initialSort, search,
+  rows, cols, pageSize = 50, maxHeight = 460, onRowClick, selectedKey, rowKey, initialSort, search, loading = false,
 }: {
   rows: T[]; cols: Col<T>[]; pageSize?: number; maxHeight?: number; onRowClick?: (r: T) => void
   selectedKey?: string | null; rowKey?: (r: T) => string; initialSort?: { key: string; dir: 1 | -1 }
   search?: (r: T) => string
+  /** data still loading: show a loading row instead of an empty-state row */
+  loading?: boolean
 }) {
   const [sort, setSort] = useState(initialSort ?? null)
   const [page, setPage] = useState(0)
@@ -136,7 +138,7 @@ export function DataTable<T extends Record<string, unknown>>({
         </div>
       )}
       <div className="table-wrap" style={{ maxHeight }}>
-        <table className="data">
+        <table className="data" aria-busy={loading || undefined}>
           <thead>
             <tr>
               {cols.map((c) => (
@@ -160,7 +162,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 </tr>
               )
             })}
-            {view.length === 0 && <tr><td colSpan={cols.length} className="muted">No rows.</td></tr>}
+            {view.length === 0 && <tr><td colSpan={cols.length} className="muted">{loading ? 'Loading…' : 'No rows.'}</td></tr>}
           </tbody>
         </table>
       </div>

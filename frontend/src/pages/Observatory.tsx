@@ -55,7 +55,7 @@ export default function Observatory() {
         <div>
           {tab === 'datasets' && (
             <Card title="Datasets" sub="click a row for provenance (snapshots and checksums)">
-              <DataTable rows={ds} rowKey={(r) => r.dataset_id} selectedKey={prov} onRowClick={(r) => setProv(r.dataset_id)} maxHeight={640} pageSize={100}
+              <DataTable rows={ds} loading={src.loading} rowKey={(r) => r.dataset_id} selectedKey={prov} onRowClick={(r) => setProv(r.dataset_id)} maxHeight={640} pageSize={100}
                 search={(r) => `${r.dataset_id} ${r.name} ${r.source_id} ${r.tags}`} cols={[
                   { key: 'dataset_id', label: 'Dataset', render: (r: J) => <span title={r.name}><b>{r.dataset_id}</b><div className="small muted">{r.name}</div></span> },
                   { key: 'access', label: 'Access', render: (r: J) => <span>{r.access}{r.sensitive ? ' · sensitive' : ''}{!r.enabled ? <div className="small muted">disabled</div> : null}</span> },
@@ -100,14 +100,14 @@ export default function Observatory() {
           )}
           {tab === 'runs' && (
             <Card title="Ingestion runs">
-              <DataTable rows={src.data?.ingestion_runs ?? []} maxHeight={600} pageSize={100} cols={Object.keys((src.data?.ingestion_runs ?? [{}])[0] ?? {}).slice(0, 9).map((k) => ({
+              <DataTable rows={src.data?.ingestion_runs ?? []} loading={src.loading} maxHeight={600} pageSize={100} cols={Object.keys((src.data?.ingestion_runs ?? [{}])[0] ?? {}).slice(0, 9).map((k) => ({
                 key: k, label: k, render: (r: J) => <span className="small">{String(r[k] ?? '—').slice(0, 80)}</span>,
               }))} />
             </Card>
           )}
           {tab === 'audit' && (
             <Card title="Audit log" sub="model registrations, scenario runs, optimisations, pipeline runs">
-              <DataTable rows={audit.data ?? []} maxHeight={600} pageSize={100} cols={[
+              <DataTable rows={audit.data ?? []} loading={audit.loading} maxHeight={600} pageSize={100} cols={[
                 { key: 'ts', label: 'Time', render: (r: J) => <span className="small">{String(r.ts).slice(0, 19)}</span> },
                 { key: 'actor', label: 'Actor' }, { key: 'action', label: 'Action' }, { key: 'target', label: 'Object' },
                 { key: 'detail', label: 'Detail', render: (r: J) => <code className="small">{String(r.detail ?? '').slice(0, 160)}</code> },

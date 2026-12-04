@@ -72,6 +72,9 @@ export function intervalPlot(rows: IntervalRow[], t: Tokens, xName: string): Opt
     yAxis: catAxis(t, rows.map((r) => r.label), { inverse: true, axisLabel: { color: t.ink2, width: 230, overflow: 'truncate' } }),
     series: [{
       type: 'custom', data: rows.map((r, i) => [i, r.lo, r.hi, r.mid]),
+      // dims 1–3 drive the value (x) axis extent; dim 0 is the category row. Without this ECharts scales x
+      // on the row index (0…n) and clips negative effects.
+      encode: { x: [1, 2, 3], y: 0 },
       renderItem: (_: unknown, api: { value: (i: number) => number; coord: (v: number[]) => number[] }) => {
         const i = api.value(0)
         const lo = api.coord([api.value(1), i]), hi = api.coord([api.value(2), i]), m = api.coord([api.value(3), i])

@@ -161,7 +161,7 @@ export default function Models() {
         {sel && <Evaluation id={sel} />}
       </div>
       <Card title="Feature registry" sub="every model input, its definition, source and missing-data treatment">
-        <DataTable rows={feats.data ?? []} maxHeight={420} pageSize={100} search={(r) => `${r.name} ${r.definition} ${r.source}`} cols={[
+        <DataTable rows={feats.data ?? []} loading={feats.loading} maxHeight={420} pageSize={100} search={(r) => `${r.name} ${r.definition} ${r.source}`} cols={[
           { key: 'name', label: 'Feature' }, { key: 'definition', label: 'Definition' }, { key: 'unit', label: 'Unit' },
           { key: 'source', label: 'Source' }, { key: 'missing_treatment', label: 'Missing data' },
         ]} />

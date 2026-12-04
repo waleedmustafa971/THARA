@@ -149,6 +149,22 @@ class IPCApiConnector(_CredentialConnector):
         return files, {}
 
 
+def aggregate_acled(rows: list[dict]) -> list[dict]:
+    """Event rows → counts and fatalities per (month, admin1, admin2, event_type, sub_event_type)."""
+    out: dict[tuple, dict] = {}
+    for r in rows:
+        month = str(r.get("event_date") or "")[:7]
+        k = (month, r.get("admin1"), r.get("admin2"), r.get("event_type"), r.get("sub_event_type"))
+        o = out.setdefault(k, {"month": month, "admin1": k[1], "admin2": k[2], "event_type": k[3],
+                               "sub_event_type": k[4], "events": 0, "fatalities": 0})
+        o["events"] += 1
+        try:
+            o["fatalities"] += int(r.get("fatalities") or 0)
+        except (TypeError, ValueError):
+            pass
+    return list(out.values())
+
+
 class AcledApiConnector(_CredentialConnector):
     required = ("acled_email", "acled_key")
     how_to = ("Register at https://acleddata.com/, accept the EULA, then set ACLED_EMAIL and "
@@ -164,16 +180,18 @@ class AcledApiConnector(_CredentialConnector):
             data = js.get("data", [])
             if not data:
                 break
+            # keep only what aggregation needs; coordinates, locations, actors and notes are never retained
             rows.extend({k: d.get(k) for k in ("event_date", "event_type", "sub_event_type", "admin1",
                                                 "admin2", "fatalities")} for d in data)
             page += 1
-        fn = "acled_events_aggregated_fields.json"
+        agg = aggregate_acled(rows)
+        fn = "acled_admin2_month.json"
         p = dest / fn
-        p.write_text(json.dumps(rows), encoding="utf-8")
+        p.write_text(json.dumps(agg), encoding="utf-8")
         import hashlib
         return [{"filename": fn, "url": url, "bytes": p.stat().st_size,
                  "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
-                 "note": "coordinates and actor names dropped at ingestion"}], {}
+                 "note": "aggregated to admin2-month in memory; no event-level rows, coordinates or actors stored"}], {}
 
 
 class EarthdataConnector(_CredentialConnector):

@@ -33,7 +33,9 @@ def paths() -> list[str]:
           "/api/v1/map/layers", "/api/v1/food-security/analyses", "/api/v1/food-security/forecasts",
           "/api/v1/famine-risk/estimates", "/api/v1/agriculture/stress", "/api/v1/displacement", "/api/v1/models",
           "/api/v1/models/comparison/food-security", "/api/v1/models/comparison/prices", "/api/v1/features",
-          "/api/v1/data-sources", "/api/v1/data-quality", "/api/v1/audit-log?limit=200", "/api/v1/scenarios"]
+          "/api/v1/data-sources", "/api/v1/data-quality", "/api/v1/audit-log?limit=200", "/api/v1/scenarios",
+          # Arabic place names (gazetteer) for the Arabic interface
+          "/api/v1/geography/localities", "/api/v1/geography/states"]
     ps += [f"/api/v1/map/layer/{lyr['id']}" for lyr in c.get("/api/v1/map/layers").json()]
     ps += [f"/api/v1/markets/prices?commodity={quote(x)}" for x in ("Sorghum", "Millet", "Wheat flour")]
     ps += [f"/api/v1/models/{m['model_id']}/evaluation" for m in c.get("/api/v1/models").json()]

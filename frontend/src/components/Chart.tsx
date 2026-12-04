@@ -1,16 +1,20 @@
 import * as echarts from 'echarts'
+import langAR from 'echarts/i18n/langAR-obj.js'
 import { useEffect, useRef, useState } from 'react'
+import { getLang, useLang } from '../lib/i18n'
 import type { ReactNode } from 'react'
 import { useTheme } from '../lib/theme'
 import type { Tokens } from '../lib/theme'
 
 type Opt = echarts.EChartsCoreOption
 
+echarts.registerLocale('AR', langAR as unknown as Parameters<typeof echarts.registerLocale>[1])
+
 /** Common chart chrome: recessive axes/grid, system font, text in ink tokens (never series colour). */
 export function base(t: Tokens, extra: Partial<Record<string, unknown>> = {}): Opt {
   return {
     backgroundColor: 'transparent',
-    textStyle: { fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif', color: t.ink2, fontSize: 11 },
+    textStyle: { fontFamily: getLang() === 'ar' ? 'Segoe UI, Tahoma, Noto Sans Arabic, sans-serif' : 'system-ui, -apple-system, Segoe UI, sans-serif', color: t.ink2, fontSize: 11 },
     color: t.series,
     grid: { left: 8, right: 16, top: 52, bottom: 8, containLabel: true },
     tooltip: {
@@ -18,7 +22,8 @@ export function base(t: Tokens, extra: Partial<Record<string, unknown>> = {}): O
       backgroundColor: t.surface, borderColor: t.grid, textStyle: { color: t.ink, fontSize: 12 },
       confine: true,
     },
-    legend: { top: 0, left: 0, textStyle: { color: t.ink2 }, icon: 'roundRect', itemWidth: 12, itemHeight: 4 },
+    // legend starts on the reading side; plot axes keep time running left→right in both languages
+    legend: { top: 0, ...(getLang() === 'ar' ? { right: 0 } : { left: 0 }), textStyle: { color: t.ink2 }, icon: 'roundRect', itemWidth: 12, itemHeight: 4 },
     ...extra,
   }
 }
@@ -106,30 +111,31 @@ export function Chart({ option, className = 'chart', height, table, ariaLabel, o
   const ref = useRef<HTMLDivElement>(null)
   const inst = useRef<echarts.ECharts | null>(null)
   const { tokens } = useTheme()
+  const { lang, t } = useLang()
   const [showTable, setShowTable] = useState(false)
 
   useEffect(() => {
     if (!ref.current || showTable) return
-    const c = echarts.init(ref.current, undefined, { renderer: 'canvas' })
+    const c = echarts.init(ref.current, undefined, { renderer: 'canvas', locale: lang === 'ar' ? 'AR' : 'EN' })
     inst.current = c
     const ro = new ResizeObserver(() => c.resize())
     ro.observe(ref.current)
     return () => { ro.disconnect(); c.dispose(); inst.current = null }
-  }, [showTable])
+  }, [showTable, lang])
 
   useEffect(() => {
     if (!inst.current) return
     inst.current.setOption(option(tokens), { notMerge: true })
     inst.current.off('click')
     if (onClick) inst.current.on('click', onClick)
-  }, [option, tokens, onClick, showTable])
+  }, [option, tokens, onClick, showTable, lang])
 
   return (
     <div>
       {table && (
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
           <button className="small" onClick={() => setShowTable((s) => !s)} aria-pressed={showTable}>
-            {showTable ? 'Chart view' : 'Table view'}
+            {showTable ? t('Chart view') : t('Table view')}
           </button>
         </div>
       )}
@@ -145,6 +151,7 @@ export function Chart({ option, className = 'chart', height, table, ariaLabel, o
           </table>
         </div>
       ) : (
+        // plot coordinates are absolute (time runs left→right in both languages); text inherits the page direction
         <div ref={ref} className={className} style={height ? { height } : undefined} role="img" aria-label={ariaLabel} />
       )}
     </div>

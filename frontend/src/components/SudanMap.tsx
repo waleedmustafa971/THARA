@@ -27,6 +27,8 @@ import type { ReactNode } from 'react'
 import { useApi } from '../lib/api'
 import type { J } from '../lib/api'
 import type { Scale } from '../lib/scales'
+import { useLang } from '../lib/i18n'
+import { useNames } from '../lib/names'
 import { useTheme } from '../lib/theme'
 import { ErrorBox, Loading } from './ui'
 
@@ -53,6 +55,8 @@ export function SudanMap({
   const [ready, setReady] = useState(false)
   const [hover, setHover] = useState<{ x: number; y: number; id: string; props: Record<string, unknown> } | null>(null)
   const { tokens } = useTheme()
+  const { t } = useLang()
+  const { place, stateName } = useNames()
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
 
@@ -142,22 +146,22 @@ export function SudanMap({
   return (
     <div className={`map-wrap ${short ? 'short' : ''}`} data-map-ready={drawn ? '1' : '0'}>
       {!adm2.data && <Loading what="boundaries" />}
-      <div ref={box} style={{ position: 'absolute', inset: 0 }} aria-label={`Map of Sudan localities: ${scale.title}`} role="img" />
+      <div ref={box} dir="ltr" style={{ position: 'absolute', inset: 0 }} aria-label={t('Map of Sudan localities: {title}', { title: scale.title })} role="img" />
       {hover && (
         <div className="map-tip" style={{ left: Math.min(hover.x + 14, (box.current?.clientWidth ?? 600) - 290), top: hover.y + 14 }}>
-          <b>{String(hover.props.name_en)}</b> <span className="muted">· {String(hover.props.adm1_name)}</span>
+          <b>{place(hover.id, String(hover.props.name_en))}</b> <span className="muted">· {stateName(String(hover.props.adm1_name), String(hover.props.adm1_id))}</span>
           <div>{scale.title}: <b>{scale.format(values[hover.id])}</b></div>
           {tooltip?.(hover.id, hover.props)}
         </div>
       )}
-      <div className="legend" aria-label="Legend">
+      <div className="legend" aria-label={t('Legend')}>
         <div style={{ fontWeight: 600, marginBottom: 2 }}>{scale.title}</div>
         {scale.legend.map((l) => (
-          <div className="row" key={l.label}><span className="sw" style={{ background: l.color }} />{l.label}</div>
+          <div className="row" key={l.label}><span className="sw" style={{ background: l.color }} /><span className="lbl">{l.label}</span></div>
         ))}
-        <div className="row"><span className="sw nodata" style={{ backgroundColor: tokens.nodata }} />No data — not zero</div>
+        <div className="row"><span className="sw nodata" style={{ backgroundColor: tokens.nodata }} />{t('No data — not zero')}</div>
         {note && <div className="small muted" style={{ marginTop: 4 }}>{note}</div>}
-        <div className="small muted" style={{ marginTop: 4 }}>Boundaries: OCHA COD-AB (Sudan). Not an endorsement of borders.</div>
+        <div className="small muted" style={{ marginTop: 4 }}>{t('Boundaries: OCHA COD-AB (Sudan). Not an endorsement of borders.')}</div>
       </div>
     </div>
   )

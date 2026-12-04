@@ -116,6 +116,16 @@ cd backend && python -m thara.demo                # writes frontend/public/demo/
 cd ../frontend && VITE_DEMO=1 npx vite build --outDir dist-demo
 ```
 
+### Arabic interface
+
+Interface strings are written in English in the components and translated through `src/lib/ar.ts` (English text → Arabic). `src/lib/i18n.tsx` holds the language state, the `dir`/`lang` attributes and the bidirectional-text helpers. Values from the API (layer labels, statuses, market towns) go through the same table; place names come from `/api/v1/geography/localities` and `/states` (`name_ar`).
+
+```bash
+npm run check:i18n          # every literal passed to t()/tr() has an Arabic entry (exits 1 if not)
+```
+
+Strings chosen at run time are covered by `e2e/arabic.spec.ts`, which fails if any page asks for a translation that does not exist.
+
 ## Docker
 
 `docker-compose.yml` defines `postgis`, `api`, `web` (nginx serving the SPA and proxying
@@ -146,3 +156,4 @@ THARA_BASE_URL=http://localhost:4173 npx playwright test -g "light theme"   # ru
 The Playwright suite opens all 12 pages in both themes. It fails on any console error, page
 error or failed API call. It also checks the model disclaimers, the "No data — not zero" map
 legend, the region panel, a scenario simulation, an optimisation solve and the theme toggle.
+`e2e/arabic.spec.ts` (18 tests) opens every page in Arabic and checks right-to-left layout, Arabic place names, every map layer, the famine disclaimer, scenario and optimisation results, and that no string is untranslated.

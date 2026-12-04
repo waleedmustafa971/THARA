@@ -12,8 +12,8 @@ THARA works end to end on real data:
 * 1,384,549 normalised observations at country, state and 189-locality level;
 * 8 model components with honest validation;
 * a 29-endpoint REST API;
-* a 12-page web app in light and dark themes;
-* 86 backend tests and 32 browser tests, all passing (1 PostgreSQL test written but skipped; see §8).
+* a 12-page web app in light and dark themes, in English and Arabic;
+* 86 backend tests and 50 browser tests, all passing (1 PostgreSQL test written but skipped; see §8).
 
 The headline modelling result is negative and is reported as such. **No THARA model forecasts the IPC Phase 3+ share
 better than persistence** (the last published IPC result), and **IPC's own projections beat every THARA model**.
@@ -52,7 +52,8 @@ adjustment.
 | Docker Compose + Dockerfiles | ⚠️ written, **untested** | Docker not available in the build environment |
 | PostGIS export | ⚠️ written, **untested** | degrades without PostGIS, verifies row counts; test written but not run (§8) |
 | Documentation (install, data, API, models, ethics, this report) | ✅ | |
-| Tests | ✅ | pytest 86 passed, 1 skipped; Playwright 32 passed (12 pages × 2 themes + 8 interactions) |
+| Arabic interface (right-to-left) | ✅ | all 12 pages; gazetteer place names; registry text stays English (§9) |
+| Tests | ✅ | pytest 86 passed, 1 skipped; Playwright 50 passed (12 pages × 2 themes, 12 pages in Arabic, interactions) |
 
 ## 3. Datasets
 
@@ -172,7 +173,7 @@ Updated after the second pass (§8). Items marked *(addressed)* were changed in 
 ```bash
 cd backend && python -m pytest                      # 86 passed, 1 skipped (PostgreSQL test needs pgserver)
 python -m thara.reports                             # regenerates docs/generated/*
-cd ../frontend && npx playwright test               # 32 passed (API on :8000, Vite on :5173)
+cd ../frontend && npx playwright test               # 50 passed (API on :8000, Vite on :5173)
 ```
 
 ## 8. Second pass: work on the limitations (2026-12-04)
@@ -198,3 +199,25 @@ cd ../frontend && npx playwright test               # 32 passed (API on :8000, V
 
 **Still not done:** Docker build, PostgreSQL/PostGIS execution, crop masks, subnational production, nutrition and
 mortality data (unavailable openly).
+
+## 9. Arabic interface (2026-12-05)
+
+* **Scope.** Every page, the map legends and notes, chart axes and tooltips (ECharts Arabic locale), tables,
+  disclaimers and the methodology page are available in Arabic, laid out right to left. A header button switches
+  language; the choice is stored in the browser.
+* **Place names** come from `name_ar` in the OCHA COD-AB gazetteer (every state and all 189 localities). The 19 WFP
+  market towns, which are not administrative units, use a fixed glossary.
+* **Kept in English, with a note:** dataset descriptions, licences, quality-check details, feature definitions and
+  model identifiers. These come from the registries and are the audit record; translating them by hand would
+  create a second, unaudited copy.
+* **Terminology.** IPC phase names used: الحد الأدنى، الضغط، الأزمة، الطوارئ، المجاعة;
+  for the household scale, Phase 5 is الكارثة. The famine disclaimer and the "model estimate, not an IPC classification" labels
+  are translated in full; no Arabic wording calls a model output a classification.
+* **Bidirectional text.** Numbers inside Arabic sentences are wrapped in left-to-right isolates, so dates
+  ("2026-02-01"), ranges ("0.2–0.4") and thresholds ("≥ 20%") keep their order. Digits stay Western. Charts and
+  the map keep time and longitude running left to right.
+* **Checks.** `npm run check:i18n` (592 interface strings, 0 missing) and `e2e/arabic.spec.ts` (18 tests,
+  including a check that no page requests a missing translation). The static demo includes the gazetteer.
+* **Not done.** The Arabic text has not been reviewed by a native Sudanese Arabic speaker or an IPC practitioner;
+  it should be before the interface is shown to Arabic-speaking users. Generated reports (`docs/generated/`) and
+  API error messages remain English only.

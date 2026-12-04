@@ -50,13 +50,14 @@ p { margin: 0 0 8px; }
 code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
 
 .shell { display: grid; grid-template-columns: 232px 1fr; height: 100%; }
-.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px 10px; overflow-y: auto; }
+.sidebar { background: var(--surface); border-inline-end: 1px solid var(--border); padding: 16px 10px; overflow-y: auto; }
 .brand { padding: 4px 10px 14px; }
 .brand b { font-size: 18px; letter-spacing: 0.08em; }
 .brand small { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.3; }
 .nav a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
 .nav a:hover { background: var(--surface-2); }
 .nav a.active { background: var(--surface-2); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+[dir='rtl'] .nav a.active { box-shadow: inset -3px 0 0 var(--accent); }
 .nav .group { color: var(--ink-2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; padding: 12px 10px 4px; }
 .main { overflow-y: auto; }
 .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 24px;
@@ -78,7 +79,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
 .card-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .card-head h2 { margin: 0; }
 .card-head .sub { color: var(--ink-2); font-size: 12px; }
-.card-head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.card-head .right { margin-inline-start: auto; display: flex; gap: 6px; align-items: center; }
 .muted { color: var(--ink-2); }
 .small { font-size: 12px; }
 
@@ -94,20 +95,22 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
 .badge.model { border-style: dashed; border-color: var(--accent); }
 .badge.hypo { border-style: dotted; border-color: var(--serious); }
 
-.notice { border: 1px solid var(--border); border-left: 4px solid var(--ink-2); background: var(--surface); padding: 10px 14px;
+.notice { border: 1px solid var(--border); border-inline-start: 4px solid var(--ink-2); background: var(--surface); padding: 10px 14px;
   border-radius: 8px; margin: 0 0 16px; font-size: 13px; }
-.notice.warn { border-left-color: var(--warning); }
-.notice.crit { border-left-color: var(--critical); }
-.notice.info { border-left-color: var(--accent); }
+.notice.warn { border-inline-start-color: var(--warning); }
+.notice.crit { border-inline-start-color: var(--critical); }
+.notice.info { border-inline-start-color: var(--accent); }
 
 .status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
 .status .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
 table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-table.data th { text-align: left; color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--axis); padding: 6px 8px;
+table.data th { text-align: start; color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--axis); padding: 6px 8px;
   cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--surface); }
 table.data td { border-bottom: 1px solid var(--grid); padding: 5px 8px; vertical-align: top; }
-table.data td.num, table.data th.num { text-align: right; white-space: nowrap; }
+table.data td.num, table.data th.num { text-align: end; white-space: nowrap; }
+/* numbers, ranges and "> 0.99" read left→right inside Arabic text; direction follows the first strong character */
+table.data td.num, .stat .value { unicode-bidi: plaintext; }
 table.data tr:hover td { background: var(--surface-2); }
 table.data tr.selected td { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--accent); }
 .table-wrap { overflow: auto; max-height: 460px; border: 1px solid var(--border); border-radius: 8px; }
@@ -119,7 +122,7 @@ button:hover { background: var(--surface-2); }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
 button.primary:hover { filter: brightness(1.08); }
 button:disabled { opacity: 0.55; cursor: default; }
-button.seg { border-radius: 0; margin-left: -1px; }
+button.seg { border-radius: 0; margin-inline-start: -1px; }
 button.seg.on { background: var(--surface-2); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 select, input[type='number'], input[type='text'], input[type='search'] { background: var(--surface); border: 1px solid var(--axis);
   border-radius: 6px; padding: 4px 8px; }
@@ -135,8 +138,10 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .map-tip { position: absolute; pointer-events: none; z-index: 3; background: var(--surface); color: var(--ink);
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);
   max-width: 280px; }
-.legend { position: absolute; left: 10px; bottom: 10px; z-index: 2; background: var(--surface); border: 1px solid var(--border);
+.legend { position: absolute; inset-inline-start: 10px; bottom: 10px; z-index: 2; background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 8px 10px; font-size: 11.5px; max-width: 260px; }
+/* each legend label takes the direction of its first strong character: "< 10%" reads left→right in Arabic too */
+.legend .lbl { unicode-bidi: plaintext; }
 .legend .row { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
 .legend .sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; border: 1px solid var(--border); }
 .legend .sw.nodata { background-image: repeating-linear-gradient(45deg, var(--ink-2) 0 1px, transparent 1px 4px); }
@@ -154,3 +159,12 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .prose p, .prose li { color: var(--ink); }
 .prose h2 { margin-top: 22px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Arabic: a typeface with Arabic glyphs, no letter-spacing or capitalisation (they break letter joining),
+   slightly larger text because Arabic glyphs are smaller at the same size. */
+:root[lang='ar'] { --font: 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif; }
+:root[lang='ar'] body { font-size: 15px; line-height: 1.65; }
+:root[lang='ar'] .badge, :root[lang='ar'] .nav .group { letter-spacing: 0; text-transform: none; }
+:root[lang='ar'] .badge { font-size: 11.5px; }
+:root[lang='ar'] h1 { font-size: 24px; }
+code, pre, input[type='number'] { direction: ltr; unicode-bidi: isolate; }

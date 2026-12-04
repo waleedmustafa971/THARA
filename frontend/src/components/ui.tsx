@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { tr, tx, useLang } from '../lib/i18n'
 import { useTheme } from '../lib/theme'
 
 export function Card({ title, sub, right, children, className = '' }:
@@ -40,35 +41,46 @@ const NATURE: Record<string, { label: string; cls: string; glyph: string; title:
   observed: { label: 'Observed', cls: '', glyph: '●', title: 'Observed / reported data' },
   satellite_estimate: { label: 'Satellite estimate', cls: '', glyph: '◍', title: 'Remote-sensing estimate' },
   planning_figure: { label: 'Planning figure', cls: '', glyph: '▤', title: 'Humanitarian planning figure (HNO/HRP)' },
+  metadata: { label: 'Metadata', cls: '', glyph: 'ⓘ', title: 'Describes the data (availability, coverage), not conditions on the ground' },
 }
 
 export function NatureBadge({ nature }: { nature?: string | null }) {
+  useLang()
   if (!nature) return null
   const n = NATURE[nature] ?? { label: nature.replace(/_/g, ' '), cls: '', glyph: '•', title: nature }
-  return <span className={`badge ${n.cls}`} title={n.title}><span className="glyph" aria-hidden>{n.glyph}</span>{n.label}</span>
+  return <span className={`badge ${n.cls}`} title={tr(n.title)}><span className="glyph" aria-hidden>{n.glyph}</span>{tr(n.label)}</span>
 }
 
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'warn' | 'crit'; children: ReactNode }) {
   return <div className={`notice ${kind}`} role="note">{children}</div>
 }
 
-export const MODEL_DISCLAIMER =
+const MODEL_DISCLAIMER_EN =
   'Model-generated values are statistical estimates with uncertainty. They are not IPC classifications and cannot ' +
   'establish famine, which requires the IPC protocols and Famine Review Committee (FRC) review.'
 
+/** The model disclaimer in the current language. */
+export function ModelDisclaimerText() {
+  const { t } = useLang()
+  return <>{t(MODEL_DISCLAIMER_EN)}</>
+}
+
 export function ModelDisclaimer() {
-  return <Notice kind="warn"><b>Not an IPC classification.</b> {MODEL_DISCLAIMER}</Notice>
+  const { t } = useLang()
+  return <Notice kind="warn"><b>{t('Not an IPC classification.')}</b> {t(MODEL_DISCLAIMER_EN)}</Notice>
 }
 
 export function Loading({ what = 'data' }: { what?: string }) {
-  return <div className="skeleton" aria-busy="true">Loading {what}…</div>
+  const { t } = useLang()
+  return <div className="skeleton" aria-busy="true">{t('Loading {what}…', { what: t(what) })}</div>
 }
 
 export function ErrorBox({ error }: { error: string }) {
+  const { t } = useLang()
   return (
     <div className="error" role="alert">
-      Could not load data: {error}
-      <div className="small muted">Is the API running? <code>uvicorn thara.api.main:app --port 8000</code></div>
+      {t('Could not load data: {error}', { error: tx(error) })}
+      <div className="small muted">{t('Is the API running?')} <code dir="ltr">uvicorn thara.api.main:app --port 8000</code></div>
     </div>
   )
 }
@@ -82,11 +94,12 @@ const OBS: Record<string, { label: string; icon: string; key: 'good' | 'warning'
 }
 export function ObsStatus({ status }: { status?: string | null }) {
   const { tokens } = useTheme()
+  useLang()
   if (!status) return <span className="muted">—</span>
   const s = OBS[status] ?? { label: status, icon: '?', key: 'warning' as const }
   return (
     <span className="status"><span className="dot" style={{ background: tokens.status[s.key] }} aria-hidden />
-      <span aria-hidden>{s.icon}</span>{s.label}</span>
+      <span aria-hidden>{s.icon}</span>{tr(s.label)}</span>
   )
 }
 export const OBS_STATUS = OBS
@@ -109,6 +122,7 @@ export function DataTable<T extends Record<string, unknown>>({
   /** data still loading: show a loading row instead of an empty-state row */
   loading?: boolean
 }) {
+  const { t } = useLang()
   const [sort, setSort] = useState(initialSort ?? null)
   const [page, setPage] = useState(0)
   const [q, setQ] = useState('')
@@ -132,9 +146,9 @@ export function DataTable<T extends Record<string, unknown>>({
     <div>
       {search && (
         <div className="controls">
-          <input type="search" placeholder="Filter…" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }}
-            aria-label="Filter table rows" />
-          <span className="small muted">{sorted.length} rows</span>
+          <input type="search" placeholder={t('Filter…')} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }}
+            aria-label={t('Filter table rows')} />
+          <span className="small muted">{t('{n} rows', { n: sorted.length })}</span>
         </div>
       )}
       <div className="table-wrap" style={{ maxHeight }}>
@@ -162,15 +176,15 @@ export function DataTable<T extends Record<string, unknown>>({
                 </tr>
               )
             })}
-            {view.length === 0 && <tr><td colSpan={cols.length} className="muted">{loading ? 'Loading…' : 'No rows.'}</td></tr>}
+            {view.length === 0 && <tr><td colSpan={cols.length} className="muted">{loading ? t('Loading…') : t('No rows.')}</td></tr>}
           </tbody>
         </table>
       </div>
       {pages > 1 && (
         <div className="pager">
-          <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>‹ Prev</button>
-          page {page + 1} / {pages}
-          <button disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Next ›</button>
+          <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>{t('‹ Prev')}</button>
+          {t('page {p} / {n}', { p: page + 1, n: pages })}
+          <button disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>{t('Next ›')}</button>
         </div>
       )}
     </div>
@@ -180,11 +194,18 @@ export function DataTable<T extends Record<string, unknown>>({
 export function Segmented<T extends string>({ value, options, onChange, label }:
   { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} style={{ display: 'inline-flex', paddingLeft: 1 }}>
+    <div role="radiogroup" aria-label={label} style={{ display: 'inline-flex', paddingInlineStart: 1 }}>
       {options.map((o) => (
         <button key={o.value} role="radio" aria-checked={value === o.value} className={`seg ${value === o.value ? 'on' : ''}`}
           onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
     </div>
   )
+}
+
+/** Arabic only: registry text (dataset descriptions, check details, feature definitions) is kept as recorded, in English. */
+export function RegistryNote() {
+  const { lang } = useLang()
+  if (lang !== 'ar') return null
+  return <p className="small muted" style={{ marginTop: 6 }}>النصوص الواردة من سجلات النظام (أوصاف مجموعات البيانات وتفاصيل الفحوص وتعريفات المتغيرات) معروضة بالإنجليزية كما سُجّلت.</p>
 }

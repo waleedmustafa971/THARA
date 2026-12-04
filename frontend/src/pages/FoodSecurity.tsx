@@ -5,14 +5,19 @@ import type { Col } from '../components/ui'
 import { useApi } from '../lib/api'
 import type { J } from '../lib/api'
 import { fmtDate, fmtInt, fmtNum, fmtPct } from '../lib/format'
+import { analysisLabel, L, tx, useLang } from '../lib/i18n'
+import { useNames } from '../lib/names'
 import { IPC_COLORS } from '../lib/theme'
 
 function PhaseChip({ phase }: { phase: unknown }) {
+  const { t } = useLang()
   if (typeof phase !== 'number') return <span className="muted">—</span>
-  return <span className="status"><span className="dot" style={{ background: IPC_COLORS[phase], border: '1px solid var(--border)' }} aria-hidden />Phase {phase}</span>
+  return <span className="status"><span className="dot" style={{ background: IPC_COLORS[phase], border: '1px solid var(--border)' }} aria-hidden />{t('Phase {p}', { p: phase })}</span>
 }
 
 export default function FoodSecurity() {
+  const { t } = useLang()
+  const { place } = useNames()
   const analyses = useApi<J[]>('/api/v1/food-security/analyses')
   const [analysis, setAnalysis] = useState<string>('')
   const [validity, setValidity] = useState('current')
@@ -47,15 +52,15 @@ export default function FoodSecurity() {
   }, [obs.data])
 
   const cols: Col<J>[] = [
-    { key: 'name', label: 'Unit', render: (r) => <span title={r.geo_id ?? r.area_type}>{r.name}{r.area_type ? <span className="muted small"> · {r.area_type.replace(/_/g, ' ')}</span> : null}</span> },
-    { key: 'pop', label: 'Population classified', num: true, render: (r) => fmtInt(r.pop) },
-    { key: 'p3plus', label: 'Phase 3+', num: true, render: (r) => fmtPct(r.p3plus, 0) },
-    { key: 'p4plus', label: 'Phase 4+', num: true, render: (r) => fmtPct(r.p4plus, 0) },
-    { key: 'ipc_phase5_population', label: 'Phase 5 people', num: true, render: (r) => fmtInt(r.ipc_phase5_population) },
-    { key: 'ipc_area_phase_official', label: 'Official area phase', render: (r) => <PhaseChip phase={r.ipc_area_phase_official} /> },
-    { key: 'confidence', label: 'Confidence', render: (r) => r.confidence ?? '—' },
-    { key: 'ipc_area_phase_derived', label: '20%-rule phase (derived)', render: (r) => <PhaseChip phase={r.ipc_area_phase_derived} />,
-      title: 'Computed by THARA from published shares using the IPC 20% rule. Not official.' },
+    { key: 'name', label: t('Unit'), render: (r) => <span title={r.geo_id ?? r.area_type}>{place(r.geo_id, r.name)}{r.area_type ? <span className="muted small"> · {tx(r.area_type.replace(/_/g, ' '))}</span> : null}</span> },
+    { key: 'pop', label: t('Population classified'), num: true, render: (r) => fmtInt(r.pop) },
+    { key: 'p3plus', label: t('Phase 3+'), num: true, render: (r) => fmtPct(r.p3plus, 0) },
+    { key: 'p4plus', label: t('Phase 4+'), num: true, render: (r) => fmtPct(r.p4plus, 0) },
+    { key: 'ipc_phase5_population', label: t('Phase 5 people'), num: true, render: (r) => fmtInt(r.ipc_phase5_population) },
+    { key: 'ipc_area_phase_official', label: t('Official area phase'), render: (r) => <PhaseChip phase={r.ipc_area_phase_official} /> },
+    { key: 'confidence', label: t('Confidence'), render: (r) => tx(r.confidence) },
+    { key: 'ipc_area_phase_derived', label: t('20%-rule phase (derived)'), render: (r) => <PhaseChip phase={r.ipc_area_phase_derived} />,
+      title: t('Computed by THARA from published shares using the IPC 20% rule. Not official.') },
   ]
 
   const models = fc.data?.models ?? {}
@@ -68,72 +73,71 @@ export default function FoodSecurity() {
   return (
     <div>
       <div className="page-head">
-        <h1>Food security</h1>
-        <p>Official IPC acute food insecurity analyses for Sudan (National IPC Technical Working Group, via HDX) at state,
-          locality and IPC-area level, followed by THARA model estimates with their validation record.</p>
+        <h1>{t('Food security')}</h1>
+        <p>{t('Official IPC acute food insecurity analyses for Sudan (National IPC Technical Working Group, via HDX) at state, locality and IPC-area level, followed by THARA model estimates with their validation record.')}</p>
       </div>
-      <Card title="IPC analyses" right={<NatureBadge nature={validity === 'current' ? 'official_assessment' : 'official_projection'} />}>
+      <Card title={t('IPC analyses')} right={<NatureBadge nature={validity === 'current' ? 'official_assessment' : 'official_projection'} />}>
         <div className="controls">
-          <label>Analysis
+          <label>{t('Analysis')}
             <select value={analysis} onChange={(e) => setAnalysis(e.target.value)}>
-              {[...new Set((analyses.data ?? []).map((a: J) => a.analysis))].map((a) => <option key={a as string}>{a as string}</option>)}
+              {[...new Set((analyses.data ?? []).map((a: J) => a.analysis))].map((a) => <option key={a as string} value={a as string}>{analysisLabel(a)}</option>)}
             </select>
           </label>
-          <Segmented label="Validity" value={validity} onChange={setValidity}
-            options={[{ value: 'current', label: 'Current' }, { value: 'first projection', label: '1st projection' }, { value: 'second projection', label: '2nd projection' }, { value: 'projection', label: 'Projection' }]} />
-          <Segmented label="Level" value={level} onChange={setLevel}
-            options={[{ value: 'adm2', label: 'Localities' }, { value: 'ipc_area', label: 'Other IPC areas' }, { value: 'adm1', label: 'States' }]} />
+          <Segmented label={t('Validity')} value={validity} onChange={setValidity}
+            options={[{ value: 'current', label: t('Current') }, { value: 'first projection', label: t('1st projection') }, { value: 'second projection', label: t('2nd projection') }, { value: 'projection', label: t('Projection') }]} />
+          <Segmented label={t('Level')} value={level} onChange={setLevel}
+            options={[{ value: 'adm2', label: t('Localities') }, { value: 'ipc_area', label: t('Other IPC areas') }, { value: 'adm1', label: t('States') }]} />
         </div>
         {obs.error && <ErrorBox error={obs.error} />}
         {obs.loading ? <Loading /> : (
           <>
-            <DataTable rows={units} cols={cols} initialSort={{ key: 'p3plus', dir: -1 }} search={(r) => `${r.name}`} />
+            <DataTable rows={units} cols={cols} initialSort={{ key: 'p3plus', dir: -1 }} search={(r) => `${r.name} ${place(r.geo_id, r.name)}`} />
             <p className="small muted" style={{ marginTop: 6 }}>
-              {units.length === 0 && 'No units for this combination (not every analysis has every projection). '}
-              "Other IPC areas" are units that are not a single COD locality: IDP/refugee population groups, urban sub-areas,
-              multi-locality groups. Units published with zero classified population are not analysed and are excluded, not shown as 0%.
-              The official area phase is available only for the latest analysis (IPC GeoJSON).
+              {units.length === 0 && t('No units for this combination (not every analysis has every projection).') + ' '}
+              {t('"Other IPC areas" are units that are not a single COD locality: IDP/refugee population groups, urban sub-areas, multi-locality groups. Units published with zero classified population are not analysed and are excluded, not shown as 0%. The official area phase is available only for the latest analysis (IPC GeoJSON).')}
             </p>
           </>
         )}
       </Card>
 
-      <h2 style={{ marginTop: 24 }}>Model estimates (Model A)</h2>
+      <h2 style={{ marginTop: 24 }}>{t('Model estimates (Model A)')}</h2>
       <ModelDisclaimer />
       <div className="grid g2">
-        <Card title="Validation: Phase 3+ share, 3-month lead" sub="rolling origin by IPC round">
+        <Card title={t('Validation: Phase 3+ share, 3-month lead')} sub={t('rolling origin by IPC round')}>
           {cmp.loading ? <Loading /> : (
             <table className="data">
-              <thead><tr><th>Model</th><th className="num">MAE</th><th className="num">RMSE</th><th className="num">Bias</th><th className="num">FNR (≥20%)</th><th>vs persistence</th></tr></thead>
+              <thead><tr><th>{t('Model')}</th><th className="num">MAE</th><th className="num">RMSE</th><th className="num">{t('Bias')}</th><th className="num">FNR (≥20%)</th><th>{t('vs persistence')}</th></tr></thead>
               <tbody>
                 {persist.map((r: J) => (
-                  <tr key={r.model}><td>{r.model.replace(/_/g, ' ')}</td><td className="num">{fmtNum(r.mae, 3)}</td><td className="num">{fmtNum(r.rmse, 3)}</td>
+                  <tr key={r.model}><td>{tx(r.model.replace(/_/g, ' '))}</td><td className="num">{fmtNum(r.mae, 3)}</td><td className="num">{fmtNum(r.rmse, 3)}</td>
                     <td className="num">{fmtNum(r.bias, 3)}</td><td className="num">{fmtNum(r.cls_false_negative_rate, 3)}</td>
-                    <td>{r.model === 'baseline_persistence' ? 'baseline' : r.mae < pMae ? '✓ better' : '✕ not better'}</td></tr>
+                    <td>{r.model === 'baseline_persistence' ? t('baseline') : r.mae < pMae ? t('✓ better') : t('✕ not better')}</td></tr>
                 ))}
                 {bench.length > 0 && (
-                  <tr><td colSpan={6} className="small" style={{ paddingTop: 12 }}><b>Same-subset comparison:</b> only the {bench[0]?.n} locality-rounds where an official IPC projection covered the target period</td></tr>
+                  <tr><td colSpan={6} className="small" style={{ paddingTop: 12 }}><b>{t('Same-subset comparison:')}</b> {t('only the {n} locality-rounds where an official IPC projection covered the target period', { n: bench[0]?.n })}</td></tr>
                 )}
                 {bench.map((r: J) => (
-                  <tr key={r.model + r.split_strategy}><td>{r.model.replace(/_/g, ' ')}</td>
+                  <tr key={r.model + r.split_strategy}><td>{tx(r.model.replace(/_/g, ' '))}</td>
                     <td className="num">{fmtNum(r.mae, 3)}</td><td className="num">{fmtNum(r.rmse, 3)}</td><td className="num">{fmtNum(r.bias, 3)}</td><td className="num">—</td>
-                    <td>{r.model === 'benchmark_ipc_projection' ? 'official IPC projection' : r.model === 'baseline_persistence' ? 'baseline (subset)' : ''}</td></tr>
+                    <td>{r.model === 'benchmark_ipc_projection' ? t('official IPC projection') : r.model === 'baseline_persistence' ? t('baseline (subset)') : ''}</td></tr>
                 ))}
               </tbody>
             </table>
           )}
-          <p className="small muted" style={{ marginTop: 8 }}>No THARA regression model beats simple persistence out-of-sample, so persistence is the
+          <p className="small muted" style={{ marginTop: 8 }}><L en={<>No THARA regression model beats simple persistence out-of-sample, so persistence is the
             primary point forecast. The official IPC projection, where available, was more accurate than every THARA model.
-            Details on the <Link to="/models">Predictive Models</Link> page.</p>
+            Details on the <Link to="/models">Predictive Models</Link> page.</>}
+            ar={<>لا يتفوّق أي نموذج انحدار في THARA على افتراض الاستمرار البسيط خارج العيّنة، لذا يبقى الاستمرار هو التنبؤ النقطي الأساسي.
+            وكان الإسقاط الرسمي للتصنيف المرحلي، حيثما توفّر، أدقّ من جميع نماذج THARA. التفاصيل في صفحة <Link to="/models">النماذج التنبؤية</Link>.</>} /></p>
         </Card>
-        <Card title="Current model outputs" sub="primary models only">
+        <Card title={t('Current model outputs')} sub={t('primary models only')}>
           {Object.entries(models).map(([id, m]: [string, J]) => {
             const ps = m.predictions ?? []
             const mean = ps.reduce((s: number, p: J) => s + (p.point ?? 0), 0) / Math.max(1, ps.length)
             return (
               <div key={id} style={{ marginBottom: 10 }}>
-                <b>{m.name}</b> <span className="small muted">v{m.version}</span>
-                <div className="small muted">{ps.length} localities · target {fmtDate(ps[0]?.target_period_start)} · mean point {id.includes('ordinal') ? fmtNum(mean) : fmtPct(mean, 0)}</div>
+                <b>{tx(m.name)}</b> <span className="small muted">v{m.version}</span>
+                <div className="small muted">{t('{n} localities · target {d} · mean point {m}', { n: ps.length, d: fmtDate(ps[0]?.target_period_start), m: id.includes('ordinal') ? fmtNum(mean) : fmtPct(mean, 0) })}</div>
               </div>
             )
           })}

@@ -60,7 +60,7 @@ test('map shows a no-data legend entry', async ({ page }) => {
 test('region panel opens from the famine-risk table', async ({ page }) => {
   await page.goto('/famine-risk')
   await expect(page.locator('table.data[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 })
-  await expect(page.locator('table.data tbody tr').first()).not.toHaveText(/No rows/)
+  await expect(page.locator('table.data tbody tr').first()).not.toHaveText(/No rows|Loading/)
   await page.locator('table.data tbody tr').first().click()
   await expect(page.getByText('IPC Phase 3+ share over time')).toBeVisible()
 })

@@ -13,8 +13,8 @@ status, and runs a set of **validated, explicitly uncertain** models (A–H) on 
 |---|---|
 | Backend | Python 3.12, DuckDB (primary store), FastAPI `/api/v1`, optional PostGIS mirror |
 | Models | statsmodels, scikit-learn, LightGBM, exact Gibbs sampler (NumPy), HiGHS LP (SciPy) |
-| Frontend | React 19 + TypeScript + Vite, MapLibre GL (offline, no basemap tiles), ECharts; light & dark |
-| Tests | pytest (86 + 1 optional PostgreSQL test) · Playwright (32, 12 pages × 2 themes + interactions) |
+| Frontend | React 19 + TypeScript + Vite, MapLibre GL (offline, no basemap tiles), ECharts; light & dark; English & Arabic (right-to-left) |
+| Tests | pytest (86 + 1 optional PostgreSQL test) · Playwright (50: 12 pages × 2 themes, 12 pages in Arabic, interactions) |
 
 ## Quick start
 
@@ -37,6 +37,8 @@ variables are set; see [.env.example](.env.example).
 **Static demo** (no backend): `python -m thara.demo` freezes real API responses into
 `frontend/public/demo/`, then `VITE_DEMO=1 npm run build`. The UI shows a
 "Demo snapshot · static data as of …" badge and disables simulation and optimisation.
+
+**Arabic interface.** The language button in the header switches the whole interface to Arabic, laid out right to left; the choice is remembered. Place names come from the Arabic names in the OCHA COD-AB gazetteer. Numbers keep Western digits, and charts and the map keep time running left to right. Dataset descriptions, quality-check details and feature definitions from the registries stay in English, and a note says so. The Arabic wording was written for this project and should be reviewed by a Sudanese Arabic speaker familiar with IPC terminology before wider use.
 
 ## Documentation
 

@@ -378,7 +378,7 @@ def map_layer(layer: str):
                                  "unit_name": r.geographic_name})
         vals = pd.DataFrame(rows).sort_values("value").drop_duplicates("geo_id", keep="last") if rows else pd.DataFrame()
         meta.update(analysis=latest.analysis.iloc[0] if len(latest) else None,
-                    period=f"{latest.reporting_period_start.min()} – {latest.reporting_period_end.max()}" if len(latest) else None,
+                    period=f"{str(latest.reporting_period_start.min())[:10]} – {str(latest.reporting_period_end.max())[:10]}" if len(latest) else None,
                     data_nature="official_assessment", source="IPC via HDX",
                     note="Where IPC analysed several localities as one area, each component shows the area value "
                          "(resolution: multi-locality IPC area). IDP/refugee population groups are not mapped.")
@@ -389,7 +389,7 @@ def map_layer(layer: str):
                   FROM model_predictions WHERE model_id=?""", [mid])
         vals = df
         meta.update(data_nature="model_estimate", source=mid, disclaimer=DISCLAIMER,
-                    target_period=str(df.target_period_start.iloc[0]) if len(df) else None)
+                    target_period=str(df.target_period_start.iloc[0])[:10] if len(df) else None)
     elif layer in ("env_stress", "rainfall", "prices", "displacement"):
         col = {"env_stress": None, "rainfall": "rain_season_pct", "prices": "sorghum_price_yoy",
                "displacement": "idp_share"}[layer]

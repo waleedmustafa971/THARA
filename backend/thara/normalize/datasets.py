@@ -249,17 +249,28 @@ def normalize_ipc():
     area_rows = df[df.level_file == "area"]
     p3 = area_rows[area_rows.Phase.astype(str) == "3"]
     off = []
+    period_of = {"C": "current", "P": "first projection", "A": "second projection"}
+    unmatched = []
     for f in gj["features"]:
         pr = f["properties"]
         title, pop3 = pr.get("title"), pr.get("phase3_population")
-        cand = p3[(p3.Area == title) & (p3.Number == pop3)]
+        # match only within the validity period the feature declares (C/P/A) and the latest analysis;
+        # population equality alone is ambiguous across current/projection rows
+        per = period_of.get(pr.get("ipc_period"))
+        pool = p3[(p3.Area == title) & ((p3.period == per) if per else True)]
+        pool = pool[pool.analysis_date == pool.analysis_date.max()]
+        cand = pool[pool.Number == pop3]
         if cand.empty:
-            cand = p3[p3.Area == title].sort_values("analysis_date").tail(1)
+            cand = pool
         if cand.empty:
+            unmatched.append(title)
             continue
         c = cand.sort_values("analysis_date").iloc[-1]
         conf = {1: "low (*)", 2: "medium (**)", 3: "high (***)"}.get(pr.get("confidence_level"), "not_reported")
-        off.append(dict(indicator="ipc_area_phase_official", value=pr.get("overall_phase"),
+        phase = pr.get("overall_phase")
+        classified = phase in (1, 2, 3, 4, 5)
+        off.append(dict(indicator="ipc_area_phase_official", value=phase if classified else None,
+                        missingness_status="observed" if classified else "not_classified",
                         unit="IPC phase (1-5)", geographic_id=c.geographic_id, geographic_name=title,
                         geographic_level=c.geographic_level, geo_match_method=c.geo_match_method,
                         observation_date=c.From, reporting_period_start=c.From, reporting_period_end=c.To,
@@ -271,6 +282,9 @@ def normalize_ipc():
                                     "admin_type": pr.get("admin_type"),
                                     "prolonged_crisis": pr.get("prolonged_crisis"),
                                     **(c["components"] if isinstance(c.get("components"), dict) else {})}))
+    C.record_quality("ipc_sdn", "official_phase_geojson_match", "pass" if not unmatched else "warning",
+                     f"{len(off)} of {len(gj['features'])} IPC GeoJSON features matched to published areas"
+                     + (f"; unmatched: {unmatched[:20]}" if unmatched else ""), len(unmatched))
     obs = pd.concat([obs, pd.DataFrame(off)], ignore_index=True)
     obs["original_value"] = obs["value"].astype("string")
     obs["original_unit"] = obs["unit"]

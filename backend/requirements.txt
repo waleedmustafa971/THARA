@@ -8,6 +8,7 @@ shapely==2.2.0
 pyproj==3.8.0
 scipy==1.18.1
 scikit-learn==1.9.1
+threadpoolctl==3.8.0
 statsmodels==0.15.0
 lightgbm==4.7.0
 fastapi==0.165.1

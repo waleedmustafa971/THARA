@@ -18,10 +18,17 @@ Localities without a baseline population get no people count. They are listed in
 
 ## Example
 
-Prices +50% and rainfall −30%, all localities: **+1.11M people in Phase 3+ (90% interval 0.31M – 1.90M)**.
-Almost all of it comes from the rainfall term. The price coefficient is slightly negative and its interval includes zero
-(see Model B), so **a price shock alone does not raise the estimate**. This is the honest consequence of only propagating
-relationships the data supports. The UI shows the coefficient table next to every result so the user can see this.
+Prices +50% and rainfall −30%, all localities: **+0.74M people in Phase 3+ (90% interval −0.12M to +1.63M)**.
+v1.0 of Model B gave +1.11M (0.31M – 1.90M). With spatially structured shocks in Model B v1.1, the rainfall
+effect is no longer distinguishable from zero. The price coefficient turned slightly positive but its interval still
+includes zero, so the scenario's interval now includes **no effect**. This is the honest consequence of
+propagating only relationships the data supports. The UI shows the coefficient table next to every result so the user
+can see this.
+
+The engine loads the fitted Model B posterior saved by the pipeline, so a simulation takes about one second and
+uses exactly the model behind the published estimates. Because Model B v1.1 draws a spatially correlated field for
+the forecast round, national baseline totals have realistic, wider uncertainty. Shock *differences* use common
+random numbers, so that field cancels in the difference.
 
 ## Limitations
 

@@ -88,3 +88,18 @@ test('theme toggle switches data-theme', async ({ page }) => {
   const after = await page.evaluate(() => document.documentElement.dataset.theme)
   expect(after).not.toBe(before)
 })
+
+test('LISA layer reports multiple-testing correction', async ({ page }) => {
+  await page.goto('/map')
+  await page.getByLabel('Map layer').selectOption('lisa_change')
+  await expect(page.getByText(/after FDR/).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/expected by chance/)).toBeVisible()
+  await expect(page.locator('.map-wrap')).toHaveAttribute('data-map-ready', '1')
+})
+
+test('markets page shows reporting gaps and the composition-adjusted index', async ({ page }) => {
+  await page.goto('/markets')
+  await expect(page.getByText('Reporting gaps and selection bias')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/Composition-adjusted/).first()).toBeVisible()
+  await expect(page.getByText('Local conflict during gaps')).toBeVisible()
+})

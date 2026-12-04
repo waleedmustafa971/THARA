@@ -14,7 +14,7 @@ status, and runs a set of **validated, explicitly uncertain** models (A–H) on 
 | Backend | Python 3.12, DuckDB (primary store), FastAPI `/api/v1`, optional PostGIS mirror |
 | Models | statsmodels, scikit-learn, LightGBM, exact Gibbs sampler (NumPy), HiGHS LP (SciPy) |
 | Frontend | React 19 + TypeScript + Vite, MapLibre GL (offline, no basemap tiles), ECharts; light & dark |
-| Tests | pytest (75) · Playwright (30, 12 pages × 2 themes + interactions) |
+| Tests | pytest (86 + 1 optional PostgreSQL test) · Playwright (32, 12 pages × 2 themes + interactions) |
 
 ## Quick start
 

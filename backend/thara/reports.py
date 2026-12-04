@@ -75,13 +75,25 @@ def model_metrics() -> str:
         lag = con.execute("SELECT * FROM art_model_d_lag_correlations").df()
         sens = con.execute("SELECT * FROM art_model_b_prior_sensitivity").df()
         bvp = con.execute("SELECT * FROM art_model_b_vs_persistence ORDER BY target, metric").df()
+        lisa = con.execute("""SELECT round, quantity, count(p_value)::INTEGER tests, sum((p_value < 0.05)::INT)::INTEGER p_lt_005,
+                                     sum(significant_fdr::INT)::INTEGER fdr_significant,
+                                     sum((cluster='High-High')::INT)::INTEGER high_high, sum((cluster='Low-Low')::INT)::INTEGER low_low
+                              FROM art_model_c_lisa GROUP BY 1, 2 ORDER BY 1, 2""").df()
+        econf = con.execute("""SELECT model_id, segment, metric, value FROM model_evaluations
+                               WHERE model_id LIKE 'model_e_%' AND metric LIKE 'interval_%' ORDER BY 1, 2, 3""").df()
+        sel = con.execute("SELECT * FROM art_model_e_selection_bias").df()
     d = [{"model_id": r.model_id, **json.loads(r.hyperparameters).get("diagnostics", {})} for r in diag.itertuples()]
     return (f"# Model registry and validation metrics (generated {raw.utc_now_iso()})\n\n"
             f"## Registered models\n\n{_md(mv)}\n## Model A cross-validation summary\n\n{_md(cv)}\n"
             f"## Model B vs persistence (same rows, rolling origin; threshold: share ≥ 20%, decision at p ≥ 0.5)\n\n"
             f"{_md(bvp)}\n"
             f"## Model B MCMC diagnostics\n\n{_md(pd.DataFrame(d))}\n## Model B prior sensitivity\n\n{_md(sens)}\n"
-            f"## Model C Moran's I\n\n{_md(moran)}\n## Model D lag correlations\n\n{_md(lag)}\n"
+            f"## Model C Moran's I\n\n{_md(moran)}\n"
+            f"## Model C local Moran's I (LISA): significant localities per round\n\n{_md(lisa)}\n"
+            f"## Model D lag correlations\n\n{_md(lag)}\n"
+            f"## Model E interval calibration (80%; sequential conformal vs model intervals, same rows)\n\n"
+            f"{_md(econf.pivot_table(index=['model_id', 'segment'], columns='metric', values='value').reset_index())}\n"
+            f"## Model E reporting gaps and selection bias\n\n{_md(sel)}\n"
             f"## All pooled evaluation metrics\n\n{_md(ev)}\n")
 
 

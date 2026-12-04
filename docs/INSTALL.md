@@ -29,6 +29,12 @@ to the database, the raw-layer manifests or the logs.
 | `THARA_HTTP_TIMEOUT` | `180` | seconds per request |
 | `THARA_MIN_REQUEST_INTERVAL` | `1.0` | minimum seconds between requests to one host (polite crawling) |
 | `THARA_POSTGRES_DSN` | – | target of the optional PostGIS export |
+| `THARA_API_KEY` | – | optional shared API key (see [API.md](API.md#access-control-optional)) |
+| `THARA_POST_RATE_LIMIT` | `20` | POST requests per client per minute |
+| `THARA_CORS_ORIGINS` | local dev origins | allowed cross-origin browser origins |
+| `THARA_SCHEDULE_AT` | `03:30` | daily scheduled run, UTC |
+| `THARA_RETRY_BASE_MIN` | `15` | first retry after a failed scheduled run (doubles, max 6 h) |
+| `THARA_LOCK_STALE_HOURS` | `6` | age after which an abandoned pipeline lock is broken |
 | `IPC_API_KEY`, `ACLED_EMAIL`, `ACLED_API_KEY`, `EARTHDATA_TOKEN`, `HDX_HAPI_APP_IDENTIFIER` | – | optional connectors (see [DATA.md](DATA.md#credentials)) |
 
 ### Pipeline
@@ -42,9 +48,18 @@ python -m thara.pipeline.run features         # locality-month features, IPC tar
 python -m thara.pipeline.run models [--force-retrain]
 python -m thara.pipeline.run quality          # validation checks + coverage
 python -m thara.pipeline.run discover         # list Sudan datasets on HDX (metadata only)
-python -m thara.pipeline.run schedule         # long-running: run `all` every 24 h
+python -m thara.pipeline.run schedule         # long-running: daily at THARA_SCHEDULE_AT, retries with backoff
 python -m thara.reports                       # regenerate docs/generated/*.md from the DB
 ```
+
+**Scheduling and locking.** Every writing command (`all`, `ingest`, `normalize`, `features`, `models`,
+`quality`) takes an exclusive lock (`data/pipeline.lock`), so a scheduled run and a manual run can never
+write to DuckDB at the same time; the second one exits with "not started". A lock older than
+`THARA_LOCK_STALE_HOURS` (a crashed run) is broken with a warning. `schedule` runs `all` daily at
+`THARA_SCHEDULE_AT` (UTC); after a failure it retries after 15, 30, 60 … minutes (max 6 h). It stops
+cleanly on SIGTERM. The outcome of every run is written to `data/pipeline_status.json` and shown by
+`/api/v1/health`. Instead of `schedule` you can call `python -m thara.pipeline.run all` from cron,
+systemd timers or Windows Task Scheduler: the lock and status file work the same way.
 
 **Update policy.** Each dataset has an `update_policy_days`, from 10 days (WFP
 rainfall/NDVI dekadal) to 365 days (poverty). `all` only downloads datasets whose
@@ -55,8 +70,10 @@ the targets, (b) model inputs changed and the last training is ≥ 30 days old, 
 (c) `--force-retrain` is given. The decision and its reason are written to `audit_log`
 (`action='pipeline_state'`).
 
-A first full run takes about 15 minutes, of which roughly 4 are model training (the Bayesian model
-runs 4 chains × 12 000 sweeps, plus rolling-origin refits and prior-sensitivity variants).
+A first full run takes about 45 minutes, of which roughly 35 are model training: the Bayesian model
+runs 4 chains × 12 000 sweeps per target with a spatial block update, plus rolling-origin refits and
+prior-sensitivity variants. The fitted Model B posterior is saved to `data/analytical/models/` and reused
+by the scenario API, so simulations do not refit.
 
 ### API
 
@@ -76,7 +93,12 @@ pip install "psycopg[binary]>=3.2"
 THARA_POSTGRES_DSN=postgresql://thara:thara@localhost:5432/thara python -m thara.storage.postgis_export
 ```
 
-> Not executed during development: no PostgreSQL server was available. See the audit report.
+Without the PostGIS extension the export still runs (tables and `geometry_geojson` as text) and warns;
+add `--require-postgis` to fail instead. Row counts are checked after each table.
+
+> Not executed during development. `tests/test_postgres_export.py` runs the export against an embedded
+> PostgreSQL 16 when `pgserver` is installed (`pip install pgserver "psycopg[binary]>=3.2"`); starting that
+> server was not permitted in the build session, so the test was written but has not run.
 
 ## Frontend
 
@@ -111,7 +133,7 @@ docker compose --profile jobs up -d scheduler
 ## Tests
 
 ```bash
-cd backend && python -m pytest                  # 75 tests: units, models, data integrity, API contract
+cd backend && python -m pytest                  # 86 tests (+1 skipped unless pgserver): units, models, data integrity, API contract
 # integrity/API tests skip automatically when data/thara.duckdb does not exist
 
 cd frontend

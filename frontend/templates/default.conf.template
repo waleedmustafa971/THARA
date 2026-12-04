@@ -1,3 +1,5 @@
+# Rendered by the nginx image's envsubst step at container start (/etc/nginx/templates → conf.d).
+# THARA_API_KEY is injected server-side; empty when the API runs without a key.
 server {
   listen 80;
   root /usr/share/nginx/html;
@@ -6,6 +8,7 @@ server {
 
   location /api/ {
     proxy_pass http://api:8000;
+    proxy_set_header X-API-Key "${THARA_API_KEY}";
     proxy_read_timeout 300s;   # first scenario run fits the Bayesian model
   }
   location / {

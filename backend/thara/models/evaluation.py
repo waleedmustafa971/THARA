@@ -120,3 +120,51 @@ def morans_i(values: np.ndarray, W: np.ndarray, permutations: int = 999, seed: i
     sims = np.array([_I(rng.permutation(z)) for _ in range(permutations)])
     p = (1 + np.sum(np.abs(sims - sims.mean()) >= abs(obs - sims.mean()))) / (permutations + 1)
     return {"I": float(obs), "expected_I": float(-1 / (n - 1)), "p_value": float(p), "n": int(n)}
+
+
+def local_morans_i(values: np.ndarray, W: np.ndarray, permutations: int = 999, seed: int = 0) -> pd.DataFrame:
+    """Local Moran's I (LISA; Anselin 1995) with row-standardised weights and conditional permutation.
+
+    For each unit i, the neighbours' values are replaced by random draws (without replacement) from the
+    other n−1 units, holding x_i fixed. The pseudo p-value is one-sided in the direction of the observed
+    statistic: (1 + #{I_sim at least as extreme}) / (permutations + 1). Benjamini–Hochberg q-values are
+    returned because n tests are run at once (about 5% of units would be "significant" at p < 0.05 by
+    chance alone). Units with a missing value or no observed neighbour get NaN and cluster "no data" /
+    "no neighbours"; they are never imputed.
+    """
+    x = np.asarray(values, float)
+    n = len(x)
+    obs = ~np.isnan(x)
+    Wm = W * obs[None, :]                      # neighbours must be observed
+    k = Wm.sum(1)
+    z = np.where(obs, x - np.nanmean(x), np.nan)
+    m2 = np.nansum(z ** 2) / obs.sum()
+    lag = np.where(k > 0, np.nan_to_num(Wm @ np.nan_to_num(z)) / np.where(k > 0, k, 1), np.nan)
+    I = z / m2 * lag
+    p = np.full(n, np.nan)
+    rng = np.random.default_rng(seed)
+    zo = np.nan_to_num(z)
+    oi = np.flatnonzero(obs)
+    for i in np.flatnonzero(obs & (k > 0)):
+        others = oi[oi != i]
+        ki = int(k[i])
+        draws = np.argsort(rng.random((permutations, len(others))), axis=1)[:, :ki]
+        sims = z[i] / m2 * zo[others][draws].mean(1)
+        ext = (sims >= I[i]).sum() if I[i] >= 0 else (sims <= I[i]).sum()
+        p[i] = (1 + ext) / (permutations + 1)
+    q = np.full(n, np.nan)
+    ok = ~np.isnan(p)
+    if ok.any():
+        ps = p[ok]
+        order = np.argsort(ps)
+        ranked = ps[order] * ok.sum() / (np.arange(ok.sum()) + 1)
+        qv = np.minimum.accumulate(ranked[::-1])[::-1]
+        tmp = np.empty_like(ps)
+        tmp[order] = np.minimum(qv, 1)
+        q[ok] = tmp
+    quad = np.select([(z > 0) & (lag > 0), (z < 0) & (lag < 0), (z > 0) & (lag < 0), (z < 0) & (lag > 0)],
+                     ["High-High", "Low-Low", "High-Low", "Low-High"], "not significant")
+    cluster = np.where(~obs, "no data", np.where(k == 0, "no neighbours", np.where(p < 0.05, quad, "not significant")))
+    return pd.DataFrame({"value": x, "local_i": I, "spatial_lag": lag, "p_value": p, "q_value_fdr": q,
+                         "quadrant": np.where(obs & (k > 0), quad, None), "cluster": cluster,
+                         "significant_fdr": q < 0.05, "n_neighbours": k.astype(int)})

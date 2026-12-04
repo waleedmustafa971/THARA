@@ -4,7 +4,8 @@
     python -m thara.pipeline.run ingest [--force]
     python -m thara.pipeline.run check          # source availability report
     python -m thara.pipeline.run models [--force-retrain]
-    python -m thara.pipeline.run schedule       # long-running scheduler (each source on its own policy)
+    python -m thara.pipeline.run schedule       # long-running scheduler: daily at THARA_SCHEDULE_AT (UTC),
+                                                # retry with backoff, single-instance lock, status file
 
 Retraining policy (models are NOT retrained on every run): retrain only when
   (a) a new IPC analysis round entered the panel, or
@@ -108,14 +109,30 @@ def run_all(force_ingest: bool = False, force_retrain: bool = False) -> dict:
     return res
 
 
-def schedule(poll_hours: float = 24) -> None:  # pragma: no cover - long-running
-    """Simple scheduler: every poll, ingest datasets whose own update policy has elapsed."""
-    while True:
-        try:
-            run_all()
-        except Exception:
-            log.exception("scheduled pipeline run failed")
-        time.sleep(poll_hours * 3600)
+def schedule() -> None:  # pragma: no cover - long-running
+    """Daily run at THARA_SCHEDULE_AT (UTC) with lock, retry/backoff and a status file (see scheduler.py)."""
+    from thara.pipeline.scheduler import serve
+    serve(run_all)
+
+
+def _run_stage(a):
+    if a.command == "ingest":
+        from thara.pipeline.ingest import run_ingestion
+        return run_ingestion(a.datasets, force=a.force)
+    if a.command == "normalize":
+        from thara.geo.build import build_geography
+        from thara.normalize.datasets import run_normalization
+        build_geography()
+        return run_normalization(a.datasets)
+    if a.command == "features":
+        from thara.features.build import run_features
+        return run_features()
+    if a.command == "models":
+        return run_models(a.force_retrain)
+    if a.command == "quality":
+        from thara.quality.checks import run_validation
+        return run_validation()
+    raise ValueError(a.command)
 
 
 def main(argv=None):
@@ -128,31 +145,27 @@ def main(argv=None):
     ap.add_argument("--force-retrain", action="store_true")
     ap.add_argument("--datasets", nargs="*")
     a = ap.parse_args(argv)
+    writes = a.command in ("all", "ingest", "normalize", "features", "models", "quality")
+    if writes:
+        from thara.pipeline.scheduler import PipelineLocked, pipeline_lock, run_once
     db.init_schema()
     if a.command == "all":
-        r = run_all(a.force, a.force_retrain)
-    elif a.command == "ingest":
-        from thara.pipeline.ingest import run_ingestion
-        r = run_ingestion(a.datasets, force=a.force)
+        try:
+            r = run_once(lambda: run_all(a.force, a.force_retrain))
+        except PipelineLocked as e:
+            raise SystemExit(f"not started: {e}")
+    elif writes:
+        try:
+            with pipeline_lock():
+                r = _run_stage(a)
+        except PipelineLocked as e:
+            raise SystemExit(f"not started: {e}")
     elif a.command == "check":
         from thara.pipeline.ingest import check_sources
         r = check_sources()
     elif a.command == "discover":
         from thara.ingest.connectors.hdx import search_country
         r = [{"name": p["name"], "modified": p.get("metadata_modified")} for p in search_country("sdn")]
-    elif a.command == "normalize":
-        from thara.geo.build import build_geography
-        from thara.normalize.datasets import run_normalization
-        build_geography()
-        r = run_normalization(a.datasets)
-    elif a.command == "features":
-        from thara.features.build import run_features
-        r = run_features()
-    elif a.command == "models":
-        r = run_models(a.force_retrain)
-    elif a.command == "quality":
-        from thara.quality.checks import run_validation
-        r = run_validation()
     else:
         schedule()
         return

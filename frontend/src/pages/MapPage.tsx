@@ -34,6 +34,7 @@ export default function MapPage() {
         {meta?.analysis && <span className="small muted">IPC analysis {meta.analysis} · {meta.period}</span>}
         {meta?.month && <span className="small muted">Month {meta.month}{meta.resolution ? ` · ${meta.resolution}` : ''}</span>}
         {meta?.target_period && <span className="small muted">Target period from {meta.target_period}</span>}
+        {meta?.round && <span className="small muted">IPC round {meta.round} · {meta.n_significant_p05} of {meta.n_tests} at p &lt; 0.05 · {meta.n_significant_fdr} after FDR</span>}
       </div>
       {isModel && <Notice kind="warn"><b>Model estimate — not an IPC classification.</b> {MODEL_DISCLAIMER} Model layers use a blue
         probability scale and never the IPC phase colours.</Notice>}
@@ -51,6 +52,8 @@ export default function MapPage() {
                   {r.observation_status && <div>Inputs: {String(r.observation_status).replace(/_/g, ' ')}</div>}
                   {r.lower != null && <div>Phase 3+ share interval: {(r.lower * 100).toFixed(0)}–{(r.upper * 100).toFixed(0)}%</div>}
                   {r.missing_domains && <div>Missing/stale: {r.missing_domains}</div>}
+                  {r.p_value != null && <div>Permutation p = {r.p_value.toFixed(3)} · FDR q = {r.q_value_fdr?.toFixed(3) ?? '—'}
+                    {r.significant_fdr ? ' (survives FDR)' : ' (not significant after FDR)'}</div>}
                 </div>
               )
             }} />

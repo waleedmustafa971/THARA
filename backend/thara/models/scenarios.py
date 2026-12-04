@@ -35,7 +35,8 @@ def _model_and_frame():
             fc = con.execute("SELECT * FROM forecast_frame").df()
         train = panel[panel.lag_phase3plus_share.notna()].reset_index(drop=True)
         fc = fc[fc.lag_phase3plus_share.notna()].reset_index(drop=True)
-        m = B.fit_chains(train, "phase3plus_share", n_chains=4)
+        # the published Model B fit (same posterior as the forecasts); refit only if the pipeline has not saved one
+        m = B.load_fitted("phase3plus_share") or B.fit_chains(train, "phase3plus_share", n_chains=4)
         _MODEL_CACHE.update(m=m, fc=fc)
     return _MODEL_CACHE["m"], _MODEL_CACHE["fc"]
 

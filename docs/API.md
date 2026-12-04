@@ -3,8 +3,21 @@
 FastAPI app at `backend/thara/api/main.py`. Interactive docs are at `/docs` (Swagger UI) and `/redoc`,
 and the machine-readable schema is at `/openapi.json`. All responses are JSON. Dates are ISO `YYYY-MM-DD`.
 
-> **Security note.** The API has no authentication. It is designed for local or trusted-network
-> deployment (the compose file binds to `127.0.0.1`). The two POST endpoints write to `audit_log`.
+## Access control (optional)
+
+| Variable | Effect |
+|---|---|
+| `THARA_API_KEY` | When set, every `/api/v1/*` route except `/api/v1/health` requires `X-API-Key: <key>` (or `Authorization: Bearer <key>`); otherwise `401`. Compared in constant time, never logged. Unset = open API (local use). |
+| `THARA_POST_RATE_LIMIT` | POST requests per client per 60 s (default 20; `0` disables). Excess → `429` with `Retry-After`. |
+| `THARA_CORS_ORIGINS` | Comma-separated browser origins allowed cross-origin (default: local dev origins only). |
+
+The bundled UI is same-origin. The Vite dev proxy and the nginx container add the key **server-side**
+(from `THARA_API_KEY` in their environment), so it never appears in browser code. This is one shared key
+for a trusted deployment behind TLS, not user management. The compose file still binds to `127.0.0.1`.
+The two POST endpoints write to `audit_log`.
+
+`/api/v1/health` also reports the pipeline status (`state`, `last_success`, `consecutive_failures`,
+`last_error` as an exception class only, `next_run`).
 
 ## Labelling contract
 

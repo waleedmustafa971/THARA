@@ -1,4 +1,4 @@
-# Data inventory (generated 2026-12-04T16:07:13+00:00)
+# Data inventory (generated 2026-12-04T17:46:51+00:00)
 
 ## Sources
 

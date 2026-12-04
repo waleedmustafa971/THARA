@@ -31,12 +31,13 @@ export default function Markets() {
       tooltip: { ...(base(t).tooltip as object), valueFormatter: (v: number) => (v == null ? '—' : `${fmtNum(v, 0)} SDG/kg`) },
       series: [
         line('Observed (median across markets)', ind.map((x) => [x.month, x.price_sdg]), t.series[0]),
+        line('Composition-adjusted index', ind.map((x) => [x.month, x.fe_index_sdg]), t.series[2]),
         // 80% interval band: transparent lower + stacked width
         { name: '80% interval (lower)', type: 'line', data: fc.map((f) => [f.month, f.lower80]), stack: 'band', lineStyle: { opacity: 0 }, symbol: 'none', tooltip: { show: false } },
         { name: 'Forecast 80% interval', type: 'line', data: fc.map((f) => [f.month, f.upper80 - f.lower80]), stack: 'band', lineStyle: { opacity: 0 }, symbol: 'none', areaStyle: { color: t.series[1], opacity: 0.18 }, tooltip: { show: false } },
         line(`Forecast (${fc[0]?.model ?? 'model'})`, [...join, ...fc.map((f) => [f.month, f.point_sdg_kg])], t.series[1], { lineStyle: { width: 2, type: 'dashed' } }),
       ],
-      legend: { top: 0, left: 0, textStyle: { color: t.ink2 }, data: ['Observed (median across markets)', `Forecast (${fc[0]?.model ?? 'model'})`, 'Forecast 80% interval'] },
+      legend: { top: 0, left: 0, textStyle: { color: t.ink2 }, data: ['Observed (median across markets)', 'Composition-adjusted index', `Forecast (${fc[0]?.model ?? 'model'})`, 'Forecast 80% interval'] },
     })
   }, [ind, fc, logScale])
 
@@ -44,7 +45,8 @@ export default function Markets() {
     xAxis: timeAxis(t), yAxis: valueAxis(t, { axisLabel: { color: t.ink2, formatter: (v: number) => `${Math.round(v * 100)}%` } }),
     tooltip: { ...(base(t).tooltip as object), valueFormatter: (v: number) => fmtPct(v, 0) },
     series: [line('Year-on-year change (SDG)', ind.map((x) => [x.month, x.yoy_inflation]), t.series[0]),
-      line('Year-on-year change (USD)', ind.map((x) => [x.month, x.usd_yoy_change]), t.series[1])],
+      line('Year-on-year change (USD)', ind.map((x) => [x.month, x.usd_yoy_change]), t.series[1]),
+      line('Year-on-year, composition-adjusted (SDG)', ind.map((x) => [x.month, x.fe_index_yoy]), t.series[2])],
   }), [ind])
 
   const anomOpt = useCallback((t: Tokens) => base(t, {
@@ -74,8 +76,9 @@ export default function Markets() {
     <div>
       <div className="page-head">
         <h1>Food markets</h1>
-        <p>WFP-monitored retail prices for staple foods. National series are medians across reporting markets; market coverage
-          changes over time and has collapsed in conflict areas, so the number of markets is shown with every value.</p>
+        <p>WFP-monitored retail prices for staple foods. National series are medians across reporting markets. The set of
+          markets changes: markets in besieged areas go silent and new markets joined from 2023. A composition-adjusted
+          index (market fixed effects) is shown alongside, and reporting gaps are listed below.</p>
       </div>
       <div className="controls">
         <Segmented label="Commodity" value={commodity} onChange={setCommodity} options={STAPLES.map((s) => ({ value: s, label: s }))} />
@@ -87,7 +90,7 @@ export default function Markets() {
         <>
           <div className="grid g4" style={{ marginBottom: 16 }}>
             <div className="card stat"><div className="label">Latest national median ({fmtMonth(last?.month)})</div><div className="value">{fmtNum(last?.price_sdg, 0)} <span className="small">SDG/kg</span></div><div className="note">{fmtInt(last?.n_markets)} markets reporting</div></div>
-            <div className="card stat"><div className="label">Year-on-year (SDG)</div><div className="value">{fmtPct(last?.yoy_inflation, 0)}</div><div className="note">USD terms: {fmtPct(last?.usd_yoy_change, 0)}</div></div>
+            <div className="card stat"><div className="label">Year-on-year (SDG)</div><div className="value">{fmtPct(last?.yoy_inflation, 0)}</div><div className="note">Composition-adjusted: {fmtPct(last?.fe_index_yoy, 0)} · USD: {fmtPct(last?.usd_yoy_change, 0)}</div></div>
             <div className="card stat"><div className="label">Price anomaly</div><div className="value">{fmtNum(last?.price_anomaly_z, 1)} σ</div><div className="note">vs trailing 3-year de-trended distribution</div></div>
             <div className="card stat"><div className="label">Cereal ration cost (proxy)</div><div className="value">${fmtNum(last?.ration_cost_usd, 2)}</div><div className="note">13.5 kg/person/month, USD at WFP-reported rates</div></div>
           </div>
@@ -98,10 +101,15 @@ export default function Markets() {
                   ...ind.map((x) => [fmtDate(x.month), fmtNum(x.price_sdg, 1), x.n_markets, null, null, null]),
                   ...fc.map((f) => [fmtDate(f.month), null, null, fmtNum(f.point_sdg_kg, 0), fmtNum(f.lower80, 0), fmtNum(f.upper80, 0)])] }} />
               <p className="small muted">Forecast model selected by rolling-origin backtest and used only if it beats the naive random walk.
-                Sudan’s prices are dominated by currency depreciation; intervals are wide and should be read as such.</p>
+                Sudan’s prices are dominated by currency depreciation; intervals are wide and should be read as such.
+                {fc[0]?.interval_method === 'conformal' && <> The 80% interval is <b>conformal</b>: empirical quantiles of this model’s past
+                  out-of-sample errors at each horizon, because the model’s own intervals proved too narrow in backtesting.</>}</p>
+              <p className="small muted">The composition-adjusted index is a regression of log price on market and month effects (from 2019);
+                the month effects form the index, so markets joining or leaving the sample do not move it. Neither series is the
+                “true” national price: both cover reporting markets only.</p>
             </Card>
             <Card title="Year-on-year price change"><Chart option={yoyOpt} ariaLabel="Year-on-year change"
-              table={{ columns: ['Month', 'YoY SDG', 'YoY USD'], rows: ind.map((x) => [fmtDate(x.month), fmtPct(x.yoy_inflation, 0), fmtPct(x.usd_yoy_change, 0)]) }} /></Card>
+              table={{ columns: ['Month', 'YoY SDG', 'YoY USD', 'YoY adjusted'], rows: ind.map((x) => [fmtDate(x.month), fmtPct(x.yoy_inflation, 0), fmtPct(x.usd_yoy_change, 0), fmtPct(x.fe_index_yoy, 0)]) }} /></Card>
             <Card title="Price anomaly"><Chart option={anomOpt} ariaLabel="Price anomaly z-score"
               table={{ columns: ['Month', 'z'], rows: ind.map((x) => [fmtDate(x.month), fmtNum(x.price_anomaly_z, 2)]) }} /></Card>
             <Card title="Ration cost — affordability proxy" sub="price-based only">
@@ -121,6 +129,7 @@ export default function Markets() {
               <p className="small muted" style={{ marginTop: 6 }}>Interval coverage below 80% means the intervals are too narrow in practice.</p>
             </Card>
           </div>
+          <SelectionBias sel={d.data.selection_bias} gaps={d.data.reporting_gaps ?? []} commodity={commodity} />
           <Card title="Markets" sub={`${(d.data.markets ?? []).length} markets with ${commodity} retail prices`} >
             <DataTable rows={d.data.markets ?? []} initialSort={{ key: 'last_month', dir: -1 }} search={(r) => `${r.market} ${r.admin1}`} maxHeight={340} cols={[
               { key: 'market', label: 'Market' }, { key: 'admin1', label: 'State' },
@@ -131,5 +140,41 @@ export default function Markets() {
         </>
       )}
     </div>
+  )
+}
+
+function SelectionBias({ sel, gaps, commodity }: { sel: J | null; gaps: J[]; commodity: string }) {
+  if (!sel) return null
+  const ratio = sel.mean_log_conflict_ratio_gap_vs_reporting
+  const ci = (v: string | null) => (v ? (JSON.parse(v) as number[]) : null)
+  const cc = ci(sel.ci95_conflict), cr = ci(sel.ci95_reentry)
+  const sig = (c: number[] | null) => (c ? c[0] > 0 || c[1] < 0 : false)
+  return (
+    <Card title="Reporting gaps and selection bias" sub={`${commodity} retail · since 2021`}>
+      <div className="grid g3" style={{ marginBottom: 12 }}>
+        <div className="stat"><div className="label">Reporting gaps</div><div className="value">{fmtInt(sel.n_gaps)}</div>
+          <div className="note">{fmtInt(sel.n_markets_with_gaps)} markets · {fmtInt(sel.n_open_gaps)} still silent</div></div>
+        <div className="stat"><div className="label">Local conflict during gaps</div>
+          <div className="value">{ratio == null ? '—' : `${ratio >= 0 ? '+' : ''}${fmtPct(Math.expm1(ratio), 0)}`}</div>
+          <div className="note">vs. the same market's reporting months · 95% CI {cc ? `${fmtPct(Math.expm1(cc[0]), 0)} to ${fmtPct(Math.expm1(cc[1]), 0)}` : '—'}
+            {sig(cc) ? '' : ' (includes 0)'}</div></div>
+        <div className="stat"><div className="label">Price jump at re-entry</div>
+          <div className="value">{sel.mean_reentry_excess_log_change == null ? '—' : fmtPct(Math.expm1(sel.mean_reentry_excess_log_change), 0)}</div>
+          <div className="note">beyond the adjusted index · 95% CI {cr ? `${fmtPct(Math.expm1(cr[0]), 0)} to ${fmtPct(Math.expm1(cr[1]), 0)}` : '—'}
+            {sig(cr) ? '' : ' (includes 0: not distinguishable from no bias)'}</div></div>
+      </div>
+      <p className="small muted">Markets tend to stop reporting when local conflict is high, so national figures are drawn
+        disproportionately from calmer periods and places. A positive re-entry jump would mean prices in silent markets rose
+        faster than elsewhere while unobserved. Missing months are never filled in.</p>
+      <DataTable rows={gaps} initialSort={{ key: 'months', dir: -1 }} search={(r) => `${r.market} ${r.admin1}`} maxHeight={300} cols={[
+        { key: 'market', label: 'Market' }, { key: 'admin1', label: 'State' },
+        { key: 'gap_start', label: 'Silent from', render: (r: J) => fmtMonth(r.gap_start) },
+        { key: 'gap_end', label: 'to', render: (r: J) => (r.gap_end ? fmtMonth(r.gap_end) : 'still silent') },
+        { key: 'months', label: 'Months', num: true },
+        { key: 'conflict_rate_6m_during_gap', label: 'Conflict rate during gap', num: true, render: (r: J) => fmtNum(r.conflict_rate_6m_during_gap, 1) },
+        { key: 'conflict_rate_6m_when_reporting', label: '… when reporting', num: true, render: (r: J) => fmtNum(r.conflict_rate_6m_when_reporting, 1) },
+        { key: 'reentry_excess_log_change', label: 'Re-entry jump', num: true, render: (r: J) => (r.reentry_excess_log_change == null ? '—' : fmtPct(Math.expm1(r.reentry_excess_log_change), 0)) },
+      ]} />
+    </Card>
   )
 }

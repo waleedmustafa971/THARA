@@ -62,16 +62,40 @@ def model_c_spatial(panel: pd.DataFrame) -> pd.DataFrame:
                 rows.append({"round": rnd, "quantity": name, **ev.morans_i(sub.resid.values, W2, seed=SEED)})
     out = pd.DataFrame(rows)
     reg.store_artifact("model_c_morans_i", out)
+    reg.store_artifact("model_c_lisa", model_c_lisa(panel))
     reg.register_model(
         "model_c_spatial", VERSION, "Model C – spatial dependence analysis", "spatial_analysis", status="analysis",
         research_grade="experimental", datasets=["ipc_sdn", "cod_ab_sdn"], hyperparameters={"weights": "rook, row-standardised",
-        "permutations": 999}, seed=SEED, training_period=f"{panel['round'].min()} – {panel['round'].max()}",
+        "permutations": 999, "local": "LISA, conditional permutation, Benjamini–Hochberg q-values"}, seed=SEED, training_period=f"{panel['round'].min()} – {panel['round'].max()}",
         n_train=len(panel), target="phase3plus_share and its change", features=["adjacency"],
         validation_strategy="permutation inference", horizon="n/a",
         notes="Spatial lag of previous-round share is tested as a predictor in Models A/B (spatial / "
               "spatial_gradient domains). Adjacency is NOT assumed to imply similar conditions: Moran's I on "
               "changes and residuals tests this empirically per round.")
     return out
+
+
+def model_c_lisa(panel: pd.DataFrame) -> pd.DataFrame:
+    """Local Moran's I per locality for every round: Phase 3+ share level and change since the previous round.
+
+    Clusters describe where values are similar to their neighbours' (High-High: a locality and its
+    neighbours are all high/deteriorating). They are descriptive statistics, not classifications.
+    """
+    out = []
+    ids = sorted(panel.geo_id.unique())
+    W = adjacency_matrix(ids)
+    for rnd, g in panel.groupby("round"):
+        g = g.set_index("geo_id").reindex(ids)
+        for what, vals in (("phase3plus_share", g.phase3plus_share.values),
+                           ("change_vs_previous_round", (g.phase3plus_share - g.lag_phase3plus_share).values)):
+            if np.isfinite(vals).sum() < 20:
+                continue
+            r = ev.local_morans_i(vals, W, permutations=999, seed=SEED)
+            r.insert(0, "geo_id", ids)
+            r.insert(1, "round", rnd)
+            r.insert(2, "quantity", what)
+            out.append(r)
+    return pd.concat(out, ignore_index=True)
 
 
 # ------------------------------------------------------------------ MODEL D

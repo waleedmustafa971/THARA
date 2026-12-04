@@ -13,12 +13,15 @@ THARA works end to end on real data:
 * 8 model components with honest validation;
 * a 29-endpoint REST API;
 * a 12-page web app in light and dark themes;
-* 75 backend tests and 30 browser tests, all passing.
+* 86 backend tests and 32 browser tests, all passing (1 PostgreSQL test written but skipped; see §8).
 
 The headline modelling result is negative and is reported as such. **No THARA model forecasts the IPC Phase 3+ share
 better than persistence** (the last published IPC result), and **IPC's own projections beat every THARA model**.
 The Bayesian model adds value only as an early-warning *ranking* of threshold exceedance: fewer missed localities,
-more false alarms. Even there it misses about one in three Phase 4+ threshold crossings.
+more false alarms. Even there it misses about one in three Phase 4+ threshold crossings. A second pass on the
+limitations (§8) added spatially structured shocks to that model: point error fell by 30%, which is still worse than persistence. It also made state-level
+uncertainty honest, and showed that the rainfall and drought effects reported earlier do not survive spatial
+adjustment.
 
 ## 2. What was implemented
 
@@ -33,23 +36,23 @@ more false alarms. Even there it misses about one in three Phase 4+ threshold cr
 | Geography hierarchy, aliases, adjacency, crosswalks | ✅ | 1 / 19 / 189 units; 232 aliases; HAPI IPC crosswalk |
 | Data-quality checks, freshness, per-locality observation status | ✅ | 15 checks recorded; 163 / 25 / 1 localities well / partially / not sufficiently observed |
 | Model A (food-security forecasting: share, class, ordinal) | ✅ | persistence remains primary for the share |
-| Model B (Bayesian hierarchical, Gibbs) | ✅ | 4 chains, R-hat 1.002, status `candidate` |
-| Model C (spatial) | ✅ | Moran's I with permutation tests |
+| Model B (Bayesian hierarchical, Gibbs) | ✅ | v1.1 with spatial round shocks; 4 chains, R-hat ≤ 1.01, status `candidate` |
+| Model C (spatial) | ✅ | global Moran's I and local LISA (conditional permutation, FDR q-values) |
 | Model D (environmental stress, lags) | ✅ | associations weak |
-| Model E (prices) | ✅ | naive is primary except millet (SARIMA) |
+| Model E (prices) | ✅ | naive primary except millet (SARIMA); conformal intervals; composition-adjusted index; reporting-gap analysis |
 | Model F (displacement / vulnerability) | ✅ descriptive | no predictive association found |
 | Model G (allocation LP) | ✅ hypothetical | efficiency and max-min equity, duals, sensitivity |
 | Model H (scenario Monte Carlo) | ✅ hypothetical | propagates only estimated relationships |
 | Rolling-origin + spatial (leave-one-state-out) validation, baselines, false-negative reporting | ✅ | |
 | Model registry (versions, seeds, snapshots, hyperparameters, evaluations, predictions) | ✅ | |
-| Pipeline CLI, update-policy scheduling, justified retraining | ✅ | simple 24 h loop, not a cron service |
-| FastAPI `/api/v1` with pagination and filters, OpenAPI docs | ✅ | no authentication: local / trusted use only |
+| Pipeline CLI, update-policy scheduling, justified retraining | ✅ | daily schedule, single-instance lock, retry with backoff, status in `/health` |
+| FastAPI `/api/v1` with pagination and filters, OpenAPI docs | ✅ | optional shared API key, POST rate limit, CORS allow-list |
 | React + TS + Vite frontend, MapLibre, ECharts, 12 pages, light/dark | ✅ | offline map (no basemap tiles) |
 | Demo dataset | ✅ | static snapshot of real API responses (`python -m thara.demo`), labelled in the UI |
 | Docker Compose + Dockerfiles | ⚠️ written, **untested** | Docker not available in the build environment |
-| PostGIS export | ⚠️ written, **untested** | no PostgreSQL available |
+| PostGIS export | ⚠️ written, **untested** | degrades without PostGIS, verifies row counts; test written but not run (§8) |
 | Documentation (install, data, API, models, ethics, this report) | ✅ | |
-| Tests | ✅ | pytest 75 passed; Playwright 30 passed (12 pages × 2 themes + 6 interactions) |
+| Tests | ✅ | pytest 86 passed, 1 skipped; Playwright 32 passed (12 pages × 2 themes + 8 interactions) |
 
 ## 3. Datasets
 
@@ -86,19 +89,22 @@ Rolling origin by IPC round: 3 test rounds (2024-04, 2025-09, 2026-02), n = 471 
 | A share vs IPC projection (same 183 rows) | MAE | best THARA 0.0824 | IPC projection **0.0237**; persistence 0.0548 | IPC far better |
 | A elevated (`logistic_full`) | Brier / AUC / FNR | 0.058 / 0.889 / 0.022 | 0.087 / 0.704 / 0.062 | better (prevalence 0.94) |
 | A ordinal (ordered logit) | RPS / ordinal MAE / underestimate rate | 0.061 / 0.352 / 0.093 | 0.076 / 0.304 / 0.185 | mixed |
-| B Phase 3+ | MAE | 0.169 | 0.095 | **worse** (bias +0.10) |
-| B Phase 3+ ≥ 20% | FNR / recall / precision / AUC | 0.011 / 0.989 / 0.944 / 0.873 | 0.062 / 0.938 / 0.965 / 0.704 | fewer misses |
-| B Phase 4+ | MAE | 0.096 | 0.059 | **worse** |
-| B Phase 4+ ≥ 20% | FNR / recall / precision / Brier | 0.343 / 0.657 / 0.431 / 0.191 | 0.486 / 0.514 / 0.605 / 0.192 | fewer misses, more false alarms |
-| B 90% intervals | coverage | 0.82 (P3+), 0.75 (P4+) | nominal 0.90 | under-cover |
+| B Phase 3+ (v1.1) | MAE | 0.119 (v1.0: 0.169) | 0.095 | **worse** (bias +0.06) |
+| B Phase 3+ ≥ 20% | FNR / recall / precision / AUC | 0.009 / 0.991 / 0.946 / 0.911 | 0.062 / 0.938 / 0.965 / 0.704 | fewer misses |
+| B Phase 4+ (v1.1) | MAE | 0.070 (v1.0: 0.096) | 0.059 | **worse** |
+| B Phase 4+ ≥ 20% | FNR / recall / precision / Brier | 0.327 / 0.673 / 0.493 / 0.158 | 0.486 / 0.514 / 0.605 / 0.192 | fewer misses, more false alarms |
+| B 90% intervals | coverage (locality / state totals) | P3+ 0.97 / 1.00; P4+ 0.80 / 0.94 | nominal 0.90 | P3+ conservative; P4+ localities slightly narrow |
 | E sorghum | RMSE(log), h 1–6 | naive 0.363 | – | naive primary |
+| E 80% intervals | coverage, model → conformal | sorghum 0.65 → 0.81; millet 0.71 → 0.89; wheat 0.87 → 0.82 | nominal 0.80 | calibrated, about 1.5–2× wider |
 | E millet | RMSE(log) | SARIMA 0.286 | naive 0.296 | small gain |
 | E wheat flour | RMSE(log) | naive 0.217 | – | naive primary |
 | C | Moran's I (level / change) | 0.35–0.66 / 0.13–0.46 | p ≤ 0.004 | strong clustering |
+| C LISA, latest round | localities significant, p < 0.05 / FDR | level 79 / 48; change 28 / **0** | ~9 expected by chance | level clusters robust; change clusters not |
 | D | max \|ρ\| lag correlation | 0.26 | – | weak, inconsistent signs |
 | F | Spearman(IDP share, ΔPhase 3+) | −0.015 (p = 0.72) | – | no association |
 
-Model B convergence: 4 chains, max split R-hat 1.002, min ESS 2,041, max Geweke |z| 2.7.
+Model B v1.1 convergence: 4 chains, max split R-hat 1.010, min ESS 521 (missing-markets flag), max Geweke |z| 3.2
+(one chain, μ; 88 tests). Slower mixing than v1.0 (R-hat 1.002, ESS ≥ 2,041); adequate, documented.
 
 ## 5. Problems found and fixed during the build and this audit
 
@@ -128,31 +134,67 @@ Model B convergence: 4 chains, max split R-hat 1.002, min ESS 2,041, max Geweke 
 
 ## 6. Limitations
 
+Updated after the second pass (§8). Items marked *(addressed)* were changed in code; the rest remain.
+
 * **Data volume.** Six IPC rounds cannot identify seasonality or the temporal effect of drivers; covariate
   effects are learned mostly across space. All models are `experimental`.
 * **No nutrition, mortality or household consumption data.** THARA therefore cannot speak to famine
   classification at all, by design and by data.
-* **Weak driver evidence.** Price and displacement effects are indistinguishable from zero. Environmental effects are small.
-  Scenario outputs for price shocks are consequently near zero, and this is shown, not hidden.
-* **Spatial structure left in Model B residuals** (Moran's I ≈ 0.5). A spatial random effect (CAR/BYM) is the main
-  recommended improvement.
-* **Prediction intervals under-cover** (Model B, and Model E for sorghum and millet).
-* **Selection bias in markets.** Besieged areas stop reporting prices.
+* **Weak driver evidence**, now weaker. With spatial shocks modelled, only conflict and the neighbour gap have
+  intervals that exclude zero; rainfall, drought, prices and displacement do not. A price or rainfall scenario
+  therefore has an interval that includes no effect, and the UI shows this.
+* **Spatial structure in Model B residuals** *(addressed, partly)*. v1.1 adds a per-round ICAR shock: residual
+  Moran's I fell from 0.50 to 0.34 (persistence 0.29). The new round's spatial shock is unpredictable by
+  construction, so clustering of the *next* round's surprises remains.
+* **Prediction intervals** *(addressed)*. Model B state totals 0.70 → 1.00 coverage; Phase 3+ locality intervals are now
+  conservative (0.97) and Phase 4+ slightly narrow (0.80). Price intervals are conformal and near nominal, but wide.
+* **Market selection bias** *(quantified; partly addressed)*. Gaps coincide with higher local conflict (+27%
+  sorghum). Price effects at re-entry are not distinguishable from zero. A composition-adjusted index is shown
+  next to the median and differs materially from it (+156% vs +322% year-on-year). Silent markets still
+  cannot be observed.
 * **Uneven DTM coverage.** DTM operations overlap and are never summed.
 * **Optimisation is a stylised exercise** with assumed costs and a single hypothetical hub. It is not logistics planning.
-* **Untested infrastructure.** Docker Compose and the PostGIS export were never run. The API has no authentication.
+* **Infrastructure.** The API now has optional key authentication and a POST rate limit *(addressed)*: one shared key, not
+  user management. Docker Compose has never been built or run, and the PostgreSQL/PostGIS export has never been
+  executed (§8).
+* **Scheduler** *(addressed)*. Daily schedule, lock, retry and status are implemented; it is still a single process,
+  not a distributed job system.
 * **Not implemented:**
-  * local spatial statistics (LISA);
-  * crop masks for satellite indices;
-  * subnational crop production;
-  * a production-grade scheduler (it is a simple loop).
-* HDX dataset descriptions stored verbatim can contain HDX-published links with their own (expired) signed tokens.
-  These are source metadata and were left unmodified.
+  * crop masks for satellite indices (no crop-mask dataset is ingested);
+  * subnational crop production (no openly licensed subnational series was found among the ingested sources).
+* **Model selection optimism.** Model B v1.1 and the conformal price intervals were chosen on the same validation
+  folds on which they are reported. No untouched hold-out round exists yet; the next IPC round is the first true test.
+* **Signed URLs in manifests** *(addressed)*. AWS access-key IDs are now redacted too (16 manifests; logged). No
+  signed tokens were found in stored dataset descriptions; the earlier note about them was based on manifests.
 
 ## 7. How to verify
 
 ```bash
-cd backend && python -m pytest                      # 75 passed
+cd backend && python -m pytest                      # 86 passed, 1 skipped (PostgreSQL test needs pgserver)
 python -m thara.reports                             # regenerates docs/generated/*
-cd ../frontend && npx playwright test               # 30 passed (API on :8000, Vite on :5173)
+cd ../frontend && npx playwright test               # 32 passed (API on :8000, Vite on :5173)
 ```
+
+## 8. Second pass: work on the limitations (2026-12-04)
+
+| Limitation | Change | Evidence |
+|---|---|---|
+| Spatial structure in Model B residuals | Model B v1.1: ICAR round shock (BYM-type), exact block Gibbs in the ICAR eigenbasis; new field drawn for forecasts | Pooled over 3 folds, P3+: MAE 0.169 → 0.119; bias +0.10 → +0.06; residual Moran's I 0.50 → 0.34; state-total coverage 0.70 → 1.00; AUC 0.87 → 0.91. Still worse than persistence (0.095) on MAE. |
+| Interval under-coverage | Model B as above; Model E sequential conformal intervals | Coverage table in §4 |
+| No local spatial statistics | LISA with conditional permutation and Benjamini–Hochberg q-values; two map layers that show the multiple-testing count | `art_model_c_lisa`; latest change clusters: 28 at p < 0.05, 0 after FDR |
+| Market selection bias | Reporting-gap analysis vs. local conflict; re-entry jump; composition-adjusted (market fixed effects) index on the Markets page | `art_model_e_selection_bias`, `art_model_e_reporting_gaps` |
+| No API authentication | `THARA_API_KEY` (X-API-Key / Bearer, constant-time), POST rate limit, CORS allow-list; key injected server-side by the Vite proxy and nginx template | 3 API tests |
+| Simple scheduler loop | Lock shared by every writing command, daily time, exponential backoff, SIGTERM, status file, `/health` | 4 unit tests |
+| PostGIS export untested | Export degrades without PostGIS, verifies row counts, `--require-postgis`; test against an embedded PostgreSQL 16 | **Not run**: starting the embedded server was not permitted in this session. The test is skipped unless `pgserver` is installed. |
+| Model versions overwrote each other | Superseded versions and their evaluations are archived to `*_history` tables | Model B and E v1.0 archived |
+| Scenario engine refitted Model B on first use | Published posterior saved and reused | Simulation about 1 s; same posterior as the forecasts |
+
+**Bugs found while doing this**:
+* the LISA map layer briefly returned two `value` columns, which silently dropped one (fixed, with a regression test);
+* the chain-linked price index drifted (replaced by the fixed-effects index);
+* pandas 3 `stack()` keeps NaN, which first produced an all-missing index;
+* multi-threaded BLAS made the spatial sampler about 20× slower (now pinned to one thread inside the sampler);
+* the Model B docstring and docs misquoted a no-offset MAE and the logit clip (0.025, not 0.005).
+
+**Still not done:** Docker build, PostgreSQL/PostGIS execution, crop masks, subnational production, nutrition and
+mortality data (unavailable openly).

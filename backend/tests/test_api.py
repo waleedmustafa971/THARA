@@ -35,7 +35,7 @@ def test_limit_is_capped(api):
     assert api.get("/api/v1/observations?limit=100000").status_code == 422
 
 
-@pytest.mark.parametrize("layer", ["ipc_official", "model_risk", "rainfall", "coverage"])
+@pytest.mark.parametrize("layer", ["ipc_official", "model_risk", "rainfall", "coverage", "lisa_change", "lisa_level"])
 def test_map_layers_carry_data_nature(api, layer):
     j = api.get(f"/api/v1/map/layer/{layer}").json()
     assert j["data_nature"]
@@ -81,3 +81,41 @@ def test_every_model_evaluation_endpoint(api):
     for m in api.get("/api/v1/models").json():
         r = api.get(f"/api/v1/models/{m['model_id']}/evaluation")
         assert r.status_code == 200, m["model_id"]
+
+
+def test_api_key_enforced_when_configured(api, monkeypatch):
+    monkeypatch.setenv("THARA_API_KEY", "test-key-123")
+    assert api.get("/api/v1/health").status_code == 200            # health stays open
+    r = api.get("/api/v1/overview")
+    assert r.status_code == 401 and "test-key-123" not in r.text
+    assert api.get("/api/v1/overview", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert api.get("/api/v1/overview", headers={"X-API-Key": "test-key-123"}).status_code == 200
+    assert api.get("/api/v1/overview", headers={"Authorization": "Bearer test-key-123"}).status_code == 200
+    monkeypatch.delenv("THARA_API_KEY")
+    assert api.get("/api/v1/overview").status_code == 200           # open by default
+
+
+def test_post_rate_limit(api, monkeypatch):
+    monkeypatch.setenv("THARA_POST_RATE_LIMIT", "1")
+    codes = [api.post("/api/v1/optimization/run", json={"budget_usd": -1}).status_code for _ in range(3)]
+    # at most one request per minute gets through (422: invalid body, rejected after the limiter)
+    assert codes[-1] == 429 and codes[1] == 429 and set(codes) <= {422, 429}
+    assert "Retry-After" in api.post("/api/v1/optimization/run", json={}).headers
+    assert api.get("/api/v1/health").status_code == 200             # GETs are not rate-limited
+
+
+def test_lisa_layer_reports_multiple_testing(api):
+    j = api.get("/api/v1/map/layer/lisa_change").json()
+    assert j["n_significant_fdr"] <= j["n_significant_p05"] <= j["n_tests"]
+    assert "expected by chance" in j["note"] and "not a classification" in j["note"]
+    allowed = {"High-High", "Low-Low", "High-Low", "Low-High", "not significant", "no data", "no neighbours"}
+    assert {v["value"] for v in j["values"]} <= allowed
+
+
+def test_lisa_layer_keeps_input_value_and_cluster(api):
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                      # duplicate columns would warn and drop data
+        j = api.get("/api/v1/map/layer/lisa_level").json()
+    v = [x for x in j["values"] if x["p_value"] is not None][0]
+    assert isinstance(v["value"], str) and isinstance(v["input_value"], float)

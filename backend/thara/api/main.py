@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
+from thara.api.security import AccessControl, cors_origins
 from thara.config import PROCESSING_VERSION
 from thara.features.definitions import FEATURE_VERSION, feature_records
 from thara.storage import db
@@ -27,7 +28,10 @@ app = FastAPI(title="THARA API", version="1.0.0",
               description="Sudan food-security intelligence & predictive humanitarian modelling. "
                           "Model outputs are estimates, never official IPC classifications.")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+app.add_middleware(AccessControl)  # optional API key + POST rate limit (see thara/api/security.py)
+# CORS is added last so it is outermost: preflights and 401/429 responses still carry CORS headers.
+app.add_middleware(CORSMiddleware, allow_origins=cors_origins(), allow_methods=["GET", "POST"],
+                   allow_headers=["Content-Type", "X-API-Key", "Authorization"])
 
 DISCLAIMER = ("Model-generated values are statistical estimates with uncertainty. They are not IPC "
               "classifications and cannot establish famine, which requires IPC protocols and FRC review.")
@@ -79,7 +83,12 @@ def page(df: pd.DataFrame, limit: int, offset: int, json_cols=()) -> dict:
 # ---------------------------------------------------------------- meta
 @app.get("/api/v1/health")
 def health():
-    return {"status": "ok", "processing_version": PROCESSING_VERSION, "feature_version": FEATURE_VERSION}
+    from thara.pipeline.scheduler import read_status
+    st = read_status()
+    pipe = {k: st.get(k) for k in ("state", "last_success", "last_attempt", "consecutive_failures", "last_error",
+                                   "next_run", "scheduler")} if st else None
+    return {"status": "ok", "processing_version": PROCESSING_VERSION, "feature_version": FEATURE_VERSION,
+            "pipeline": pipe}
 
 
 @app.get("/api/v1/overview")
@@ -305,9 +314,14 @@ def market_prices(commodity: str = "Sorghum", pricetype: str = "Retail", market_
         if table_exists("art_model_e_price_indicators") else pd.DataFrame()
     fc = q("SELECT * FROM art_model_e_forecasts WHERE commodity=?", [commodity]) \
         if table_exists("art_model_e_forecasts") else pd.DataFrame()
+    sel = q("SELECT * FROM art_model_e_selection_bias WHERE commodity=?", [commodity]) \
+        if table_exists("art_model_e_selection_bias") else pd.DataFrame()
+    gaps = q("SELECT * EXCLUDE (adm2_id) FROM art_model_e_reporting_gaps WHERE commodity=? ORDER BY gap_start", [commodity]) \
+        if table_exists("art_model_e_reporting_gaps") else pd.DataFrame()
     return {"commodity": commodity, "pricetype": pricetype,
             "commodities": sorted(mp.commodity.unique().tolist()), "markets": records(markets),
             "series": records(series), "national_indicators": records(ind), "forecast": records(fc),
+            "selection_bias": (records(sel)[0] if len(sel) else None), "reporting_gaps": records(gaps),
             "source": "WFP VAM food prices (HDX, CC BY-IGO)",
             "affordability_note": "ration_cost_* is a PRICE-BASED PROXY (13.5 kg cereal/person/month); no income "
                                   "data are available, so true affordability is not estimated."}
@@ -342,6 +356,8 @@ LAYERS = {
     "rainfall": "Seasonal rainfall, % of normal",
     "prices": "Retail sorghum price, YoY change (state median)",
     "displacement": "IDPs as share of baseline population",
+    "lisa_level": "Spatial clusters (LISA) of IPC Phase 3+ share — latest round",
+    "lisa_change": "Spatial clusters (LISA) of change in Phase 3+ share — latest round",
     "coverage": "Data coverage status",
 }
 
@@ -401,6 +417,24 @@ def map_layer(layer: str):
             vals = q(f"SELECT geo_id, {col} value, month FROM features_adm2_monthly WHERE month=?", [m])
         meta.update(month=str(m)[:10], data_nature="observed/derived",
                     resolution="state-level (markets) mapped to localities" if layer == "prices" else "locality")
+    elif layer in ("lisa_level", "lisa_change"):
+        what = "phase3plus_share" if layer == "lisa_level" else "change_vs_previous_round"
+        if not table_exists("art_model_c_lisa"):
+            raise HTTPException(503, "LISA not computed yet; run the models stage")
+        d = q("SELECT * FROM art_model_c_lisa WHERE quantity=? AND round=(SELECT max(round) FROM art_model_c_lisa)", [what])
+        vals = d.rename(columns={"value": "input_value"}).rename(columns={"cluster": "value"})[
+            ["geo_id", "value", "input_value", "local_i", "p_value", "q_value_fdr", "significant_fdr", "quadrant",
+             "n_neighbours"]]
+        n_sig = int((d.p_value < 0.05).sum())
+        n_fdr = int(d.significant_fdr.fillna(False).sum())
+        n_tests = int(d.p_value.notna().sum())
+        meta.update(round=str(d["round"].iloc[0]) if len(d) else None, data_nature="derived", source="model_c_spatial",
+                    n_tests=n_tests, n_significant_p05=n_sig, n_significant_fdr=n_fdr,
+                    note=f"Local Moran's I on {'the official IPC Phase 3+ share' if layer == 'lisa_level' else 'the change in the official IPC Phase 3+ share since the previous round'}"
+                         f" (IPC round {d['round'].iloc[0] if len(d) else '—'}). Colour = cluster at permutation p < 0.05: "
+                         f"{n_sig} of {n_tests} localities; about {round(0.05 * n_tests)} would be expected by chance. "
+                         f"{n_fdr} remain significant after false-discovery-rate correction. "
+                         "A cluster is a statistical description of similarity to neighbours, not a classification.")
     else:
         from thara.quality.checks import locality_coverage
         c = locality_coverage()

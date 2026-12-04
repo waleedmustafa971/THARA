@@ -55,6 +55,7 @@ services:
 
   web:
     build: ./frontend
+    env_file: [{ path: .env, required: false }]   # THARA_API_KEY for the proxy
     ports: ["127.0.0.1:8080:80"]
     depends_on: [api]
     restart: unless-stopped

@@ -19,7 +19,8 @@ and the Playwright suite).
    because no candidate beats it in temporal validation. IPC's own projections outperform every THARA model, and the
    documentation says so.
 5. **Uncertainty is always shown.** Intervals, probabilities (never displayed as exactly 0 or 1), data completeness and the
-   locality's observation status sit next to every estimate. Known under-coverage of intervals is documented.
+   locality's observation status sit next to every estimate. Interval calibration is measured and documented
+   (and corrected where possible: conformal price intervals, spatially correlated Model B uncertainty).
 6. **Missing is not zero.** Not-analysed areas are hatched and labelled "No data — not zero". Missing inputs are flagged,
    never silently imputed (see [DATA.md](DATA.md#missing-data-policy)).
 

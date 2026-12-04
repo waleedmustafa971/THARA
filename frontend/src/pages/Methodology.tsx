@@ -60,21 +60,26 @@ export default function Methodology() {
           better than any THARA model.</p>
         <h3>B · Bayesian hierarchical early warning</h3>
         <p>Logit-normal model of the Phase 3+ (and 4+) share with a persistence offset, locality effects nested in states, round shocks
-          with an uncertain mean drift, and level-free covariates (spatial gradient, environment, conflict, displacement, markets).
-          Fitted by an exact Gibbs sampler (convergence checked with Geweke z and effective sample size). Out-of-sample point MAE
+          with an uncertain mean drift, a spatially structured (ICAR) shock for each round, and level-free covariates (spatial gradient,
+          environment, conflict, displacement, markets). A forecast draws a new spatial field, so neighbouring localities’ errors are
+          correlated and state or national totals carry honest uncertainty. Fitted by an exact Gibbs sampler (4 chains; split R-hat,
+          Geweke z and effective sample size). Out-of-sample point MAE
           <Live model="model_b_bayes_phase3plus" metric="mae" /> is worse than persistence, but threshold probabilities are informative:
           Brier <Live model="model_b_bayes_phase3plus" metric="thr_brier" />, false-negative rate
           <Live model="model_b_bayes_phase3plus" metric="thr_false_negative_rate" />. It is used for <i>probabilities of crossing the
           20% threshold</i>, with prior-sensitivity analysis and explicit missing-evidence diagnostics.</p>
         <h3>C · Spatial dependence</h3>
         <p>Moran’s I (rook adjacency, permutation inference) of Phase 3+ share, of round-to-round change and of out-of-sample residuals.
-          Adjacency is not assumed to imply similarity; it is tested every round.</p>
+          Local Moran’s I (LISA) maps where localities resemble their neighbours, with false-discovery-rate correction because 189 tests
+          are run at once. Adjacency is not assumed to imply similarity; it is tested every round.</p>
         <h3>D · Environmental stress</h3>
         <p>Rainfall and NDVI deficits standardised against each locality’s own 2015–2022 distribution for the same calendar month,
           plus drought persistence; lag correlations with subsequent IPC change carry bootstrap confidence intervals. They are weak.</p>
         <h3>E · Food prices</h3>
-        <p>National median retail prices; naive, seasonal naive, damped ETS and SARIMA on log prices, compared by rolling-origin
-          backtests at horizons 1–6; a model is used only if it beats the naive random walk. Inflation, anomaly z-scores and a cereal
+        <p>National median retail prices, shown with a composition-adjusted index (market fixed effects) because markets join and leave
+          the sample; naive, seasonal naive, damped ETS and SARIMA on log prices, compared by rolling-origin backtests at horizons 1–6;
+          a model is used only if it beats the naive random walk. Intervals are conformal (empirical quantiles of past out-of-sample
+          errors) when that was better calibrated in a sequential backtest. Reporting gaps are tested against local conflict. Inflation, anomaly z-scores and a cereal
           ration cost proxy (explicitly not an affordability measure, as no income data exist).</p>
         <h3>F · Displacement pressure</h3>
         <p>Descriptive locality indicators from IOM DTM: IDP share of baseline population, growth, receiving-pressure class and a
@@ -108,7 +113,8 @@ export default function Methodology() {
       <Card title="6 · Key limitations">
         <ul>
           <li>Only six IPC rounds since 2021 at locality level; temporal learning is very limited and the 2023 war is a structural break.</li>
-          <li>Market coverage collapsed in conflict areas; many localities have no recent price data (state-level proxies are labelled).</li>
+          <li>Markets in conflict areas go silent during the worst periods (gaps coincide with higher local conflict), and there is only one
+            market per state; many localities have no recent price data (state-level proxies are labelled).</li>
           <li>Baseline population predates massive displacement; per-capita rates are distorted in receiving and origin areas.</li>
           <li>Conflict data (ACLED via HAPI) reflect reporting intensity as well as events.</li>
           <li>No nutrition, mortality or household survey data: THARA cannot assess famine conditions.</li>

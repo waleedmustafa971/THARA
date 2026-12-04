@@ -61,6 +61,24 @@ export function scaleFor(layer: string, t: Tokens): Scale {
     case 'displacement':
       return binned([0.05, 0.2, 0.5, 1], t.seq, ['< 5%', '5–20%', '20–50%', '50–100%', '≥ 100%'],
         'IDPs as share of baseline population', pct)
+    case 'lisa_level':
+    case 'lisa_change': {
+      const hi = layer === 'lisa_level' ? 'high' : 'deteriorating'
+      const lo = layer === 'lisa_level' ? 'low' : 'improving'
+      const m: Record<string, [string, string]> = {
+        'High-High': [t.divNeg[3], `High-High: ${hi} among ${hi} neighbours`],
+        'High-Low': [t.divNeg[1], `High-Low: ${hi}, neighbours ${lo}`],
+        'Low-High': [t.divPos[1], `Low-High: ${lo}, neighbours ${hi}`],
+        'Low-Low': [t.divPos[3], `Low-Low: ${lo} among ${lo} neighbours`],
+        'not significant': [t.divMid, 'Not significant (p ≥ 0.05)'],
+      }
+      return {
+        title: layer === 'lisa_level' ? 'Local clusters of Phase 3+ share (LISA)' : 'Local clusters of change in Phase 3+ share (LISA)',
+        format: (v) => (typeof v === 'string' ? m[v]?.[1] ?? v : 'no data'),
+        color: (v) => (typeof v === 'string' ? m[v]?.[0] ?? null : null),
+        legend: Object.values(m).map(([color, label]) => ({ color, label })),
+      }
+    }
     case 'coverage': {
       const m: Record<string, [string, string]> = {
         well_observed: [t.status.good, '✓ Well observed'],

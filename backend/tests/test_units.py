@@ -114,6 +114,8 @@ def test_credentials_redacted_from_urls():
     assert "SECRET123" not in u and "a%40b.org" not in u and "a@b.org" not in u
     assert "country=Sudan" in u and "page=2" in u
     assert redact_url("https://x.org/file.csv") == "https://x.org/file.csv"
+    s3 = redact_url("https://b.s3.amazonaws.com/f.csv?AWSAccessKeyId=ASIAEXAMPLE&Signature=abc&x-amz-security-token=tok&Expires=1")
+    assert "ASIAEXAMPLE" not in s3 and "=abc" not in s3 and "=tok" not in s3 and "Expires=1" in s3
 
 
 def test_acled_aggregation_drops_event_rows():
@@ -126,3 +128,92 @@ def test_acled_aggregation_drops_event_rows():
     assert agg == [{"month": "2025-03", "admin1": "North Darfur", "admin2": "Al Fasher", "event_type": "Battles",
                     "sub_event_type": "Armed clash", "events": 2, "fatalities": 5}]
     assert "event_date" not in agg[0]
+
+
+def _grid(n):
+    W = np.zeros((n * n, n * n))
+    for r in range(n):
+        for c in range(n):
+            i = r * n + c
+            for dr, dc in ((0, 1), (1, 0)):
+                if r + dr < n and c + dc < n:
+                    j = (r + dr) * n + c + dc
+                    W[i, j] = W[j, i] = 1
+    return W
+
+
+def test_lisa_detects_planted_hotspot_and_controls_false_positives():
+    from thara.models.evaluation import local_morans_i
+    rng = np.random.default_rng(0)
+    W = _grid(12)
+    x = rng.normal(0, 1, 144)
+    hot = [r * 12 + c for r in range(4) for c in range(4)]
+    x[hot] += 4
+    x[50] = np.nan                                   # missing stays missing
+    res = local_morans_i(x, W, permutations=499, seed=1)
+    assert res.loc[50, "cluster"] == "no data" and np.isnan(res.loc[50, "local_i"])
+    inner = [r * 12 + c for r in range(1, 3) for c in range(1, 3)]
+    assert (res.loc[inner, "cluster"] == "High-High").all()
+    assert res.loc[inner, "significant_fdr"].all()
+    noise = local_morans_i(rng.normal(0, 1, 144), W, permutations=499, seed=2)
+    assert noise.significant_fdr.sum() <= 2          # pure noise: FDR keeps false clusters rare
+
+
+# ------------------------------------------------------------------ scheduler
+@pytest.fixture
+def tmp_data(tmp_path, monkeypatch):
+    from thara.pipeline import scheduler as S
+    monkeypatch.setattr(S, "lock_path", lambda: tmp_path / "pipeline.lock")
+    monkeypatch.setattr(S, "status_path", lambda: tmp_path / "pipeline_status.json")
+    return S
+
+
+def test_pipeline_lock_is_exclusive_and_released(tmp_data):
+    S = tmp_data
+    with S.pipeline_lock():
+        with pytest.raises(S.PipelineLocked):
+            with S.pipeline_lock():
+                pass
+    assert not S.lock_path().exists()
+    with S.pipeline_lock():          # re-acquirable after release
+        pass
+
+
+def test_stale_lock_is_broken(tmp_data):
+    import json
+    S = tmp_data
+    S.lock_path().write_text(json.dumps({"holder": "x:1", "acquired_at": "2020-01-01T00:00:00+00:00"}))
+    with S.pipeline_lock(stale_hours=6):
+        pass
+
+
+def test_run_once_records_failures_and_success(tmp_data):
+    S = tmp_data
+
+    def boom():
+        raise RuntimeError("https://x.org/?key=SECRET")
+    for _ in range(2):
+        with pytest.raises(RuntimeError):
+            S.run_once(boom)
+    st = S.read_status()
+    assert st["state"] == "failed" and st["consecutive_failures"] == 2
+    assert st["last_error"] == "RuntimeError" and "SECRET" not in json_dumps(st)
+    S.run_once(lambda: {"run_id": "abc"})
+    st = S.read_status()
+    assert st["state"] == "ok" and st["consecutive_failures"] == 0 and st["last_run_id"] == "abc"
+
+
+def json_dumps(o):
+    import json
+    return json.dumps(o)
+
+
+def test_schedule_time_and_backoff():
+    from datetime import datetime, timezone
+
+    from thara.pipeline.scheduler import backoff_minutes, next_daily_run
+    now = datetime(2026, 12, 4, 10, 0, tzinfo=timezone.utc)
+    assert next_daily_run("03:30", now) == datetime(2026, 12, 5, 3, 30, tzinfo=timezone.utc)
+    assert next_daily_run("12:00", now) == datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+    assert [backoff_minutes(k, 15) for k in (1, 2, 3)] == [15, 30, 60]
+    assert backoff_minutes(20, 15) == 360

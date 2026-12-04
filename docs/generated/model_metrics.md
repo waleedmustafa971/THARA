@@ -1,11 +1,11 @@
-# Model registry and validation metrics (generated 2026-12-04T16:07:13+00:00)
+# Model registry and validation metrics (generated 2026-12-04T17:46:51+00:00)
 
 ## Registered models
 
 | model_id | version | family | status | research_grade | n_train | training_period | validation_strategy |
 |---|---|---|---|---|---|---|---|
-| model_b_bayes_phase3plus | 1.0.0 | bayesian_hierarchical | candidate | experimental | 832 | 2022-04 – 2026-02 | rolling origin by IPC round |
-| model_b_bayes_phase4plus | 1.0.0 | bayesian_hierarchical | candidate | experimental | 832 | 2022-04 – 2026-02 | rolling origin by IPC round |
+| model_b_bayes_phase3plus | 1.1.0 | bayesian_hierarchical | candidate | experimental | 832 | 2022-04 – 2026-02 | rolling origin by IPC round |
+| model_b_bayes_phase4plus | 1.1.0 | bayesian_hierarchical | candidate | experimental | 832 | 2022-04 – 2026-02 | rolling origin by IPC round |
 | benchmark_ipc_projection | 1.0.0 | benchmark | benchmark | reference | 0 | n/a | same folds |
 | model_f_displacement | 1.0.0 | descriptive_index | analysis | experimental | 189 | latest | Spearman(log1p idp_share, Δ Phase3+) = -0.015 (p=0.722, n=568) |
 | model_d_env_stress | 1.0.0 | environmental_index | analysis | experimental | 11856 | 2015–present | lag correlation with subsequent IPC change (bootstrap CI) |
@@ -20,9 +20,9 @@
 | model_a_ridge_logit_no_spatial | 1.0.0 | food_security_forecast | candidate | experimental | 832 | 2022-04 – 2026-02 | rolling origin by IPC round (≥2 training rounds); leave-one-state-out |
 | model_a_ordinal_logit | 1.0.0 | food_security_ordinal | primary | experimental | 832 | 2022-04 – 2026-02 | rolling origin |
 | model_c_spatial | 1.0.0 | spatial_analysis | analysis | experimental | 1020 | 2021-04 – 2026-02 | permutation inference |
-| model_e_price_millet | 1.0.0 | time_series | primary | experimental | 121 | 2016-10 – 2026-10 | rolling origin, 24 origins, horizons 1–6 |
-| model_e_price_sorghum | 1.0.0 | time_series | primary | experimental | 121 | 2016-10 – 2026-10 | rolling origin, 24 origins, horizons 1–6 |
-| model_e_price_wheat_flour | 1.0.0 | time_series | primary | experimental | 76 | 2020-07 – 2026-10 | rolling origin, 24 origins, horizons 1–6 |
+| model_e_price_millet | 1.1.0 | time_series | primary | experimental | 121 | 2016-10 – 2026-10 | rolling origin, 24 origins, horizons 1–6 |
+| model_e_price_sorghum | 1.1.0 | time_series | primary | experimental | 121 | 2016-10 – 2026-10 | rolling origin, 24 origins, horizons 1–6 |
+| model_e_price_wheat_flour | 1.1.0 | time_series | primary | experimental | 76 | 2020-07 – 2026-10 | rolling origin, 24 origins, horizons 1–6 |
 
 ## Model A cross-validation summary
 
@@ -52,41 +52,42 @@
 
 | target | metric | bayes | persistence |
 |---|---|---|---|
-| phase3plus_share | bias | 0.0995 | -0.0269 |
-| phase3plus_share | mae | 0.1689 | 0.0946 |
-| phase3plus_share | thr_brier | 0.0490 | 0.0866 |
-| phase3plus_share | thr_false_negative_rate | 0.0112 | 0.0623 |
-| phase3plus_share | thr_precision | 0.9444 | 0.9647 |
-| phase3plus_share | thr_recall | 0.9888 | 0.9377 |
-| phase3plus_share | thr_roc_auc | 0.8733 | 0.7035 |
-| phase4plus_share | bias | 0.0557 | -0.0025 |
-| phase4plus_share | mae | 0.0963 | 0.0593 |
-| phase4plus_share | thr_brier | 0.1913 | 0.1917 |
-| phase4plus_share | thr_false_negative_rate | 0.3429 | 0.4861 |
-| phase4plus_share | thr_precision | 0.4309 | 0.6052 |
-| phase4plus_share | thr_recall | 0.6571 | 0.5139 |
-| phase4plus_share | thr_roc_auc | 0.7992 | 0.7025 |
+| phase3plus_share | bias | 0.0615 | -0.0269 |
+| phase3plus_share | mae | 0.1187 | 0.0946 |
+| phase3plus_share | thr_brier | 0.0467 | 0.0866 |
+| phase3plus_share | thr_false_negative_rate | 0.0090 | 0.0623 |
+| phase3plus_share | thr_precision | 0.9464 | 0.9647 |
+| phase3plus_share | thr_recall | 0.9910 | 0.9377 |
+| phase3plus_share | thr_roc_auc | 0.9107 | 0.7035 |
+| phase4plus_share | bias | 0.0316 | -0.0025 |
+| phase4plus_share | mae | 0.0699 | 0.0593 |
+| phase4plus_share | thr_brier | 0.1584 | 0.1917 |
+| phase4plus_share | thr_false_negative_rate | 0.3269 | 0.4861 |
+| phase4plus_share | thr_precision | 0.4931 | 0.6052 |
+| phase4plus_share | thr_recall | 0.6731 | 0.5139 |
+| phase4plus_share | thr_roc_auc | 0.8215 | 0.7025 |
 
 ## Model B MCMC diagnostics
 
-| model_id | chains | draws | max_abs_geweke_z | max_split_rhat | min_ess_beta | sigma_mean | tau_locality_mean | tau_round_mean | tau_state_mean |
-|---|---|---|---|---|---|---|---|---|---|
-| model_b_bayes_phase3plus | 4 | 4000 | 2.6580 | 1.0015 | 2041.2637 | 0.4824 | 0.1651 | 0.4592 | 0.2703 |
-| model_b_bayes_phase4plus | 4 | 4000 | 2.6921 | 1.0018 | 2110.4162 | 0.6648 | 0.1804 | 0.4449 | 0.2931 |
+| model_id | chains | draws | max_abs_geweke_z | max_split_rhat | min_ess_beta | sigma_mean | tau_locality_mean | tau_round_mean | tau_spatial_mean | tau_state_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| model_b_bayes_phase3plus | 4 | 4000 | 3.2445 | 1.0096 | 521.4230 | 0.2555 | 0.1683 | 0.4556 | 0.6078 | 0.2794 |
+| model_b_bayes_phase4plus | 4 | 4000 | 2.8793 | 1.0063 | 667.3546 | 0.4290 | 0.1766 | 0.4601 | 0.7910 | 0.2983 |
 
 ## Model B prior sensitivity
 
 | variant | mean_predicted_share | mean_p_ge_20pct | n_localities_p_ge_20pct_over_0.8 | mean_ci90_width |
 |---|---|---|---|---|
-| baseline (β sd 1, IG(2,0.5)) | 0.5047 | 0.9027 | 158 | 0.4905 |
-| tight β (sd 0.25) | 0.5048 | 0.9028 | 159 | 0.4908 |
-| wide β (sd 4) | 0.5047 | 0.9028 | 158 | 0.4905 |
-| diffuse variances IG(1,0.1) | 0.5029 | 0.9131 | 160 | 0.4408 |
-| informative variances IG(5,2) | 0.5036 | 0.8866 | 148 | 0.5496 |
-| drift prior tight (sd 0.1, ≈ persistence) | 0.4639 | 0.8700 | 139 | 0.4747 |
-| drift prior wide (sd 5) | 0.5072 | 0.9041 | 158 | 0.4927 |
-| no spatial term | 0.5006 | 0.8822 | 146 | 0.5038 |
-| spatial gradient only | 0.4788 | 0.8888 | 147 | 0.4873 |
+| baseline (β sd 1, IG(2,0.5)) | 0.5041 | 0.9092 | 157 | 0.4940 |
+| tight β (sd 0.25) | 0.5037 | 0.9091 | 158 | 0.4945 |
+| wide β (sd 4) | 0.5041 | 0.9092 | 157 | 0.4940 |
+| diffuse variances IG(1,0.1) | 0.5029 | 0.9216 | 159 | 0.4490 |
+| informative variances IG(5,2) | 0.5024 | 0.8874 | 147 | 0.5559 |
+| drift prior tight (sd 0.1, ≈ persistence) | 0.4687 | 0.8816 | 146 | 0.4821 |
+| drift prior wide (sd 5) | 0.5061 | 0.9105 | 158 | 0.4952 |
+| no spatial gradient covariate | 0.5080 | 0.8914 | 148 | 0.5158 |
+| spatial gradient covariate only | 0.4800 | 0.8924 | 149 | 0.4971 |
+| no spatial round shock (v1.0 structure) | 0.5047 | 0.9027 | 158 | 0.4905 |
 
 ## Model C Moran's I
 
@@ -100,16 +101,32 @@
 | 2023-06 | phase3plus_share | 0.5877 | 0.0010 |
 | 2024-04 | change_vs_previous_round | 0.3208 | 0.0010 |
 | 2024-04 | phase3plus_share | 0.6590 | 0.0010 |
-| 2024-04 | residual_bayes_b | 0.5370 | 0.0010 |
+| 2024-04 | residual_bayes_b | 0.5366 | 0.0010 |
 | 2024-04 | residual_persistence | 0.3208 | 0.0010 |
 | 2025-09 | change_vs_previous_round | 0.3877 | 0.0010 |
 | 2025-09 | phase3plus_share | 0.6232 | 0.0010 |
-| 2025-09 | residual_bayes_b | 0.5364 | 0.0010 |
+| 2025-09 | residual_bayes_b | 0.4443 | 0.0010 |
 | 2025-09 | residual_persistence | 0.3877 | 0.0010 |
 | 2026-02 | change_vs_previous_round | 0.1601 | 0.0010 |
 | 2026-02 | phase3plus_share | 0.6406 | 0.0010 |
-| 2026-02 | residual_bayes_b | 0.4420 | 0.0010 |
+| 2026-02 | residual_bayes_b | 0.1315 | 0.0070 |
 | 2026-02 | residual_persistence | 0.1601 | 0.0010 |
+
+## Model C local Moran's I (LISA): significant localities per round
+
+| round | quantity | tests | p_lt_005 | fdr_significant | high_high | low_low |
+|---|---|---|---|---|---|---|
+| 2021-04 | phase3plus_share | 186 | 43 | 6 | 13 | 24 |
+| 2022-04 | change_vs_previous_round | 186 | 34 | 0 | 7 | 12 |
+| 2022-04 | phase3plus_share | 186 | 57 | 13 | 27 | 26 |
+| 2023-06 | change_vs_previous_round | 174 | 54 | 7 | 24 | 25 |
+| 2023-06 | phase3plus_share | 175 | 69 | 25 | 32 | 35 |
+| 2024-04 | change_vs_previous_round | 93 | 22 | 8 | 10 | 9 |
+| 2024-04 | phase3plus_share | 94 | 26 | 4 | 10 | 16 |
+| 2025-09 | change_vs_previous_round | 188 | 49 | 8 | 21 | 23 |
+| 2025-09 | phase3plus_share | 188 | 74 | 47 | 29 | 38 |
+| 2026-02 | change_vs_previous_round | 187 | 28 | 0 | 9 | 13 |
+| 2026-02 | phase3plus_share | 187 | 79 | 48 | 36 | 39 |
 
 ## Model D lag correlations
 
@@ -135,6 +152,31 @@
 | ndvi_season_pct | 6 | Δ Phase 3+ share | 0.0333 | -0.0457 | 0.1021 | 0.3677 | 736 |
 | ndvi_season_pct | 9 | Δ Phase 3+ share | -0.1350 | -0.2347 | -0.0415 | 0.0029 | 483 |
 | ndvi_season_pct | 12 | Δ Phase 3+ share | -0.1701 | -0.2413 | -0.0960 | 0.0000 | 736 |
+
+## Model E interval calibration (80%; sequential conformal vs model intervals, same rows)
+
+| model_id | segment | interval_coverage_80 | interval_coverage_80_conformal | interval_coverage_80_model_same_rows | interval_width_80_conformal | interval_width_80_model_same_rows |
+|---|---|---|---|---|---|---|
+| model_e_price_millet | model=ets_damped | 0.5625 | 0.8889 | 0.5625 | 1.0958 | 0.4585 |
+| model_e_price_millet | model=naive | 0.7500 | 0.8750 | 0.7500 | 0.8241 | 0.4614 |
+| model_e_price_millet | model=sarima | 0.7083 | 0.8889 | 0.7083 | 0.8640 | 0.5741 |
+| model_e_price_millet | model=seasonal_naive | 0.5486 | 0.6806 | 0.5486 | 1.4122 | 1.0201 |
+| model_e_price_sorghum | model=ets_damped | 0.4861 | 0.8333 | 0.4861 | 1.2233 | 0.4804 |
+| model_e_price_sorghum | model=naive | 0.6458 | 0.8056 | 0.6458 | 0.9205 | 0.4928 |
+| model_e_price_sorghum | model=sarima | 0.5903 | 0.8056 | 0.5903 | 0.9670 | 0.6184 |
+| model_e_price_sorghum | model=seasonal_naive | 0.5347 | 0.6181 | 0.5347 | 1.5705 | 1.0791 |
+| model_e_price_wheat_flour | model=ets_damped | 0.8542 | 0.8156 | 0.8582 | 0.7232 | 0.5593 |
+| model_e_price_wheat_flour | model=naive | 0.8611 | 0.8227 | 0.8723 | 0.6550 | 0.5760 |
+| model_e_price_wheat_flour | model=sarima | 0.8264 | 0.8582 | 0.8227 | 0.7022 | 0.6944 |
+| model_e_price_wheat_flour | model=seasonal_naive | 0.6319 | 0.6241 | 0.6454 | 0.6067 | 0.9356 |
+
+## Model E reporting gaps and selection bias
+
+| commodity | n_gaps | n_markets_with_gaps | n_open_gaps | n_gaps_with_conflict_data | mean_log_conflict_ratio_gap_vs_reporting | ci95_conflict | share_gaps_more_conflict_than_when_reporting | n_closed_gaps | mean_reentry_excess_log_change | ci95_reentry | composition_effect_log_latest | composition_effect_log_max_abs_since_2023_04 | yoy_median_latest | yoy_matched_latest |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Sorghum | 37 | 15 | 5 | 37 | 0.2403 | [0.0534, 0.4418] | 0.5946 | 32 | 0.0431 | [-0.0891, 0.1745] | 0.1053 | 0.4275 | 3.2236 | 1.5635 |
+| Millet | 43 | 17 | 5 | 43 | 0.1941 | [0.0068, 0.4008] | 0.5814 | 38 | 0.0600 | [-0.055, 0.181] | 0.0267 | 0.3268 | 2.5189 | 1.5159 |
+| Wheat flour | 59 | 19 | 6 | 59 | 0.0868 | [-0.1072, 0.2821] | 0.5763 | 53 | -0.0379 | [-0.2144, 0.0932] | -0.1389 | 0.5525 | 1.6204 | 1.1291 |
 
 ## All pooled evaluation metrics
 
@@ -284,79 +326,127 @@
 | model_a_ridge_logit_no_spatial | rolling_origin_ipc_projection_subset | all | bias | 0.1355 | 183.0000 |
 | model_a_ridge_logit_no_spatial | rolling_origin_ipc_projection_subset | all | mae | 0.1450 | 183.0000 |
 | model_a_ridge_logit_no_spatial | rolling_origin_ipc_projection_subset | all | rmse | 0.1646 | 183.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | bias | 0.0995 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | interval_coverage | 0.8153 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | interval_width | 0.5022 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | mae | 0.1689 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | rmse | 0.2004 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_brier | 0.0490 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_f1 | 0.9656 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_false_negative_rate | 0.0112 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_log_loss | 0.1748 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_pr_auc | 0.9931 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_precision | 0.9444 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | bias | 0.0615 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | interval_coverage | 0.9703 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | interval_width | 0.5480 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | mae | 0.1187 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | rmse | 0.1455 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_brier | 0.0467 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_f1 | 0.9677 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_false_negative_rate | 0.0090 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_log_loss | 0.1691 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_pr_auc | 0.9950 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_precision | 0.9464 | 471.0000 |
 | model_b_bayes_phase3plus | rolling_origin | all | thr_prevalence | 0.9384 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_recall | 0.9888 | 471.0000 |
-| model_b_bayes_phase3plus | rolling_origin | all | thr_roc_auc | 0.8733 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | bias | 0.0557 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | interval_coverage | 0.7537 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | interval_width | 0.3794 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | mae | 0.0963 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | rmse | 0.1250 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_brier | 0.1913 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_f1 | 0.4922 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_false_negative_rate | 0.3429 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_log_loss | 0.5626 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_pr_auc | 0.5709 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_precision | 0.4309 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_recall | 0.9910 | 471.0000 |
+| model_b_bayes_phase3plus | rolling_origin | all | thr_roc_auc | 0.9107 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | bias | 0.0316 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | interval_coverage | 0.7983 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | interval_width | 0.3899 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | mae | 0.0699 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | rmse | 0.0923 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_brier | 0.1584 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_f1 | 0.5530 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_false_negative_rate | 0.3269 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_log_loss | 0.4742 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_pr_auc | 0.5941 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_precision | 0.4931 | 471.0000 |
 | model_b_bayes_phase4plus | rolling_origin | all | thr_prevalence | 0.2420 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_recall | 0.6571 | 471.0000 |
-| model_b_bayes_phase4plus | rolling_origin | all | thr_roc_auc | 0.7992 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_recall | 0.6731 | 471.0000 |
+| model_b_bayes_phase4plus | rolling_origin | all | thr_roc_auc | 0.8215 | 471.0000 |
 | model_e_price_millet | rolling_origin | model=ets_damped | interval_coverage_80 | 0.5625 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=ets_damped | interval_coverage_80_conformal | 0.8889 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=ets_damped | interval_coverage_80_model_same_rows | 0.5625 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=ets_damped | interval_width_80_conformal | 1.0958 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=ets_damped | interval_width_80_model_same_rows | 0.4585 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=ets_damped | mae_log | 0.2577 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=ets_damped | mape_pct | 28.6650 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=ets_damped | rmse_log | 0.3469 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=naive | interval_coverage_80 | 0.7500 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=naive | interval_coverage_80_conformal | 0.8750 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=naive | interval_coverage_80_model_same_rows | 0.7500 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=naive | interval_width_80_conformal | 0.8241 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=naive | interval_width_80_model_same_rows | 0.4614 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=naive | mae_log | 0.1892 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=naive | mape_pct | 15.9694 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=naive | rmse_log | 0.2960 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=sarima | interval_coverage_80 | 0.7083 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=sarima | interval_coverage_80_conformal | 0.8889 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=sarima | interval_coverage_80_model_same_rows | 0.7083 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=sarima | interval_width_80_conformal | 0.8640 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=sarima | interval_width_80_model_same_rows | 0.5741 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=sarima | mae_log | 0.2272 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=sarima | mape_pct | 24.1813 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=sarima | rmse_log | 0.2857 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=seasonal_naive | interval_coverage_80 | 0.5486 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=seasonal_naive | interval_coverage_80_conformal | 0.6806 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=seasonal_naive | interval_coverage_80_model_same_rows | 0.5486 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=seasonal_naive | interval_width_80_conformal | 1.4122 | 144.0000 |
+| model_e_price_millet | rolling_origin | model=seasonal_naive | interval_width_80_model_same_rows | 1.0201 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=seasonal_naive | mae_log | 0.5363 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=seasonal_naive | mape_pct | 36.7638 | 144.0000 |
 | model_e_price_millet | rolling_origin | model=seasonal_naive | rmse_log | 0.7044 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=ets_damped | interval_coverage_80 | 0.4861 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=ets_damped | interval_coverage_80_conformal | 0.8333 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=ets_damped | interval_coverage_80_model_same_rows | 0.4861 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=ets_damped | interval_width_80_conformal | 1.2233 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=ets_damped | interval_width_80_model_same_rows | 0.4804 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=ets_damped | mae_log | 0.3225 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=ets_damped | mape_pct | 36.9158 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=ets_damped | rmse_log | 0.4437 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=naive | interval_coverage_80 | 0.6458 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=naive | interval_coverage_80_conformal | 0.8056 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=naive | interval_coverage_80_model_same_rows | 0.6458 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=naive | interval_width_80_conformal | 0.9205 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=naive | interval_width_80_model_same_rows | 0.4928 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=naive | mae_log | 0.2433 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=naive | mape_pct | 21.0003 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=naive | rmse_log | 0.3632 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=sarima | interval_coverage_80 | 0.5903 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=sarima | interval_coverage_80_conformal | 0.8056 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=sarima | interval_coverage_80_model_same_rows | 0.5903 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=sarima | interval_width_80_conformal | 0.9670 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=sarima | interval_width_80_model_same_rows | 0.6184 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=sarima | mae_log | 0.2915 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=sarima | mape_pct | 33.6561 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=sarima | rmse_log | 0.3831 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=seasonal_naive | interval_coverage_80 | 0.5347 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=seasonal_naive | interval_coverage_80_conformal | 0.6181 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=seasonal_naive | interval_coverage_80_model_same_rows | 0.5347 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=seasonal_naive | interval_width_80_conformal | 1.5705 | 144.0000 |
+| model_e_price_sorghum | rolling_origin | model=seasonal_naive | interval_width_80_model_same_rows | 1.0791 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=seasonal_naive | mae_log | 0.6393 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=seasonal_naive | mape_pct | 44.9597 | 144.0000 |
 | model_e_price_sorghum | rolling_origin | model=seasonal_naive | rmse_log | 0.8100 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=ets_damped | interval_coverage_80 | 0.8542 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=ets_damped | interval_coverage_80_conformal | 0.8156 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=ets_damped | interval_coverage_80_model_same_rows | 0.8582 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=ets_damped | interval_width_80_conformal | 0.7232 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=ets_damped | interval_width_80_model_same_rows | 0.5593 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=ets_damped | mae_log | 0.1634 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=ets_damped | mape_pct | 16.2007 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=ets_damped | rmse_log | 0.2209 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=naive | interval_coverage_80 | 0.8611 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=naive | interval_coverage_80_conformal | 0.8227 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=naive | interval_coverage_80_model_same_rows | 0.8723 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=naive | interval_width_80_conformal | 0.6550 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=naive | interval_width_80_model_same_rows | 0.5760 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=naive | mae_log | 0.1518 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=naive | mape_pct | 13.6293 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=naive | rmse_log | 0.2171 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=sarima | interval_coverage_80 | 0.8264 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=sarima | interval_coverage_80_conformal | 0.8582 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=sarima | interval_coverage_80_model_same_rows | 0.8227 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=sarima | interval_width_80_conformal | 0.7022 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=sarima | interval_width_80_model_same_rows | 0.6944 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=sarima | mae_log | 0.1926 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=sarima | mape_pct | 21.3799 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=sarima | rmse_log | 0.2458 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | interval_coverage_80 | 0.6319 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | interval_coverage_80_conformal | 0.6241 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | interval_coverage_80_model_same_rows | 0.6454 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | interval_width_80_conformal | 0.6067 | 144.0000 |
+| model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | interval_width_80_model_same_rows | 0.9356 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | mae_log | 0.3948 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | mape_pct | 29.9616 | 144.0000 |
 | model_e_price_wheat_flour | rolling_origin | model=seasonal_naive | rmse_log | 0.4928 | 144.0000 |

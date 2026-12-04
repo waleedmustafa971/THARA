@@ -40,6 +40,23 @@ def _json(o) -> str:
     return json.dumps(o, default=conv, sort_keys=True)
 
 
+def _archive_superseded(con, model_id: str, version: str) -> None:
+    """`model_versions` / `model_evaluations` / `model_predictions` hold the CURRENT version of each model only.
+    When a new version is registered, the previous version's registry row and evaluations are moved to
+    `model_version_history` / `model_evaluation_history` (kept for audit); its predictions are dropped."""
+    old = con.execute("SELECT count(*) FROM model_versions WHERE model_id=? AND version<>?", [model_id, version]).fetchone()[0]
+    if not old:
+        return
+    for src, dst in (("model_versions", "model_version_history"), ("model_evaluations", "model_evaluation_history")):
+        con.execute(f"CREATE TABLE IF NOT EXISTS {dst} AS SELECT *, ''::VARCHAR AS superseded_at FROM {src} WHERE false")
+        con.execute(f"INSERT INTO {dst} SELECT *, ? FROM {src} WHERE model_id=? AND version<>?",
+                    [raw.utc_now_iso(), model_id, version])
+        con.execute(f"DELETE FROM {src} WHERE model_id=? AND version<>?", [model_id, version])
+    con.execute("DELETE FROM model_predictions WHERE model_id=? AND version<>?", [model_id, version])
+    con.execute("INSERT INTO audit_log VALUES (?,?,?,?,?)",
+                [raw.utc_now_iso(), "pipeline", "model_version_superseded", model_id, _json({"new_version": version})])
+
+
 def register_model(model_id: str, version: str, name: str, family: str, *, status: str, research_grade: str,
                    datasets: list[str], hyperparameters: dict, seed: int, training_period: str, n_train: int,
                    target: str, features: list[str], validation_strategy: str, horizon: str, notes: str = "") -> None:
@@ -49,6 +66,7 @@ def register_model(model_id: str, version: str, name: str, family: str, *, statu
                code_revision=code_revision(), training_period=training_period, n_train=int(n_train), target=target,
                features=", ".join(features), validation_strategy=validation_strategy, horizon=horizon, notes=notes)
     with db.session() as con:
+        _archive_superseded(con, model_id, version)
         db.replace_table_rows(con, "model_versions", pd.DataFrame([rec]), "model_id=? AND version=?",
                               [model_id, version])
         con.execute("INSERT INTO audit_log VALUES (?,?,?,?,?)",

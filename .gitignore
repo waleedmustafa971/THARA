@@ -12,3 +12,8 @@ data/*.duckdb
 data/*.duckdb.wal
 .env
 *.log
+data/pipeline.lock
+data/pipeline_status.json
+data/*.tmp
+frontend/dist-demo/
+frontend/public/demo/

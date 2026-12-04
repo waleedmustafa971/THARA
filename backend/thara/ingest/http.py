@@ -24,7 +24,8 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 SECRET_PARAMS = {"key", "api_key", "apikey", "token", "access_token", "email", "password", "secret",
                  # presigned object-store redirects (e.g. HDX → S3) carry short-lived signed credentials
-                 "x-amz-security-token", "x-amz-signature", "x-amz-credential", "signature", "sig"}
+                 "x-amz-security-token", "x-amz-signature", "x-amz-credential", "signature", "sig",
+                 "awsaccesskeyid", "x-amz-access-key-id"}
 
 
 def redact_url(url) -> str:

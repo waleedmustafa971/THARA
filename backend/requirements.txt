@@ -1,0 +1,23 @@
+# THARA backend — pinned versions used to produce the audited results (Python 3.12)
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+duckdb==2.0.1
+geopandas==1.2.1
+shapely==2.2.0
+pyproj==3.8.0
+scipy==1.18.1
+scikit-learn==1.9.1
+statsmodels==0.15.0
+lightgbm==4.7.0
+fastapi==0.165.1
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+tenacity==9.2.1
+python-dotenv==1.2.4
+openpyxl==3.1.5
+# tests
+pytest==9.2.0
+# optional: PostGIS export (thara.storage.postgis_export)
+# psycopg[binary]>=3.2

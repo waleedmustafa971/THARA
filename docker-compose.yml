@@ -1,0 +1,64 @@
+# THARA stack. NOTE: written for Docker Compose v2 but not executed in the development
+# environment (Docker was unavailable) — see docs/AUDIT_REPORT.md.
+#
+#   docker compose up -d postgis api web          # serve existing data volume
+#   docker compose run --rm pipeline all          # ingest → normalise → features → models
+#   docker compose up -d scheduler                # daily runs, each source on its own update policy
+#   docker compose run --rm pipeline-export       # mirror DuckDB tables into PostGIS
+services:
+  postgis:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: thara
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-thara}
+      POSTGRES_DB: thara
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thara"]
+      interval: 10s
+      retries: 5
+
+  api:
+    build: ./backend
+    env_file: [{ path: .env, required: false }]
+    volumes: [thara-data:/data]
+    ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped
+
+  pipeline:
+    build: ./backend
+    env_file: [{ path: .env, required: false }]
+    volumes: [thara-data:/data]
+    entrypoint: ["python", "-m", "thara.pipeline.run"]
+    command: ["all"]
+    profiles: [jobs]
+
+  scheduler:
+    build: ./backend
+    env_file: [{ path: .env, required: false }]
+    volumes: [thara-data:/data]
+    entrypoint: ["python", "-m", "thara.pipeline.run"]
+    command: ["schedule"]
+    restart: unless-stopped
+    profiles: [jobs]
+
+  pipeline-export:
+    build: ./backend
+    env_file: [{ path: .env, required: false }]
+    environment:
+      THARA_POSTGRES_DSN: postgresql://thara:${POSTGRES_PASSWORD:-thara}@postgis:5432/thara
+    volumes: [thara-data:/data]
+    entrypoint: ["python", "-m", "thara.storage.postgis_export"]
+    depends_on: { postgis: { condition: service_healthy } }
+    profiles: [jobs]
+
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:8080:80"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  thara-data:

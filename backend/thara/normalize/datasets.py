@@ -152,6 +152,30 @@ def normalize_ipc():
     df["period"] = df["Validity period"].str.strip().str.lower()
     df["data_nature"] = np.where(df["period"] == "current", C.OFFICIAL_ASSESSMENT, C.OFFICIAL_PROJECTION)
 
+    # Coverage of each published unit-period. IPC's "all" row carries the unit's total population
+    # even when only part of it (or none) was classified — e.g. the Jan 2026 first projection
+    # classified 8.29M of 47.5M people and publishes zeros in every phase for unprojected areas,
+    # with Percentage computed over the total. Zeros there mean "not analysed", never "0 %".
+    df["ukey"] = df[["Date of analysis", "Validity period", "level_file"]].astype(str).agg("|".join, axis=1) + "|" + \
+        df.get("Level 1", pd.Series("", index=df.index)).fillna("").astype(str) + "|" + \
+        df.get("Area", pd.Series("", index=df.index)).fillna("").astype(str) + "|" + df["part"].astype(str)
+    is_phase = df.Phase.astype(str).isin(list("12345"))
+    classified = df[is_phase].groupby("ukey").Number.sum()
+    published_all = df[df.Phase.astype(str) == "all"].groupby("ukey").Number.sum()
+    df["classified_pop"] = df.ukey.map(classified)
+    df["published_all"] = df.ukey.map(published_all)
+    df["coverage"] = np.select(
+        [df.classified_pop.fillna(0) <= 0, df.classified_pop < 0.98 * df.published_all],
+        ["not_analysed", "partial"], "full")
+    n_na = df[df.coverage == "not_analysed"].ukey.nunique()
+    n_part = df[df.coverage == "partial"].ukey.nunique()
+    if n_na or n_part:
+        C.record_quality("ipc_sdn", "ipc_partial_classification", "info",
+                         f"{n_na} unit-periods published with zero population in every phase (not analysed → "
+                         f"stored as missing, not 0 %); {n_part} unit-periods only partly classified (shares "
+                         "recomputed over the classified population; published 'all' kept in attributes).",
+                         int(n_na + n_part))
+
     rows = []
     phase_key = {"all": "ipc_population_analyzed", "3+": "ipc_phase3plus"}
     for r in df.to_dict("records"):
@@ -170,11 +194,32 @@ def normalize_ipc():
             common["attributes"].update(r["components"])
         if r["nparts"] > 1:
             common["attributes"].update(part=int(r["part"]), n_parts=int(r["nparts"]))
+        cov = r["coverage"]
+        common["attributes"]["classification_coverage"] = cov
+        if cov != "full":
+            common["attributes"]["published_all_population"] = r["published_all"]
+        if cov == "not_analysed":
+            common["missingness_status"] = "not_analysed"
+            common["attributes"]["published_value"] = r["Number"]
+            names = [base] if base == "ipc_population_analyzed" else [f"{base}_population", f"{base}_share"]
+            for nm in names:
+                rows.append({**common, "indicator": nm, "value": None,
+                             "unit": "share (0-1)" if nm.endswith("_share") else "persons"})
+            continue
         if base == "ipc_population_analyzed":
-            rows.append({**common, "indicator": base, "value": r["Number"], "unit": "persons"})
+            # population actually classified (equals the published "all" figure when coverage is full)
+            rows.append({**common, "indicator": base, "value": r["classified_pop"], "unit": "persons"})
         else:
             rows.append({**common, "indicator": f"{base}_population", "value": r["Number"], "unit": "persons"})
-            rows.append({**common, "indicator": f"{base}_share", "value": r["Percentage"], "unit": "share (0-1)"})
+            if cov == "partial":
+                share = r["Number"] / r["classified_pop"]
+                attrs = {**common["attributes"], "share_basis": "recomputed over classified population",
+                         "published_percentage": r["Percentage"]}
+                rows.append({**common, "attributes": attrs, "indicator": f"{base}_share", "value": share,
+                             "unit": "share (0-1)"})
+            else:
+                rows.append({**common, "indicator": f"{base}_share", "value": r["Percentage"],
+                             "unit": "share (0-1)"})
     obs = pd.DataFrame(rows)
 
     # Derived 20%-rule phase per (analysis, period, unit)

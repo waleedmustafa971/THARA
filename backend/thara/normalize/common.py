@@ -146,6 +146,8 @@ def build_observations(df: pd.DataFrame, dataset_id: str, snapshot: raw.Snapshot
     for k, v in defaults.items():
         if k not in out:
             out[k] = v
+        elif v is not None:  # partially-specified column: fill only the unspecified rows
+            out[k] = out[k].where(out[k].notna(), v)
     if "original_value" not in out:
         out["original_value"] = out["value"].astype("string")
     out.loc[out["value"].isna() & (out["missingness_status"] == "observed"), "missingness_status"] = \

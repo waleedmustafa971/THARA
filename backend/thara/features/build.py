@@ -180,10 +180,12 @@ def build_ipc_targets() -> pd.DataFrame:
     pops = [f"ipc_phase{p}_population" for p in range(1, 6)]
     w = w.dropna(subset=pops + ["ipc_population_analyzed"])
     tot = w[pops].sum(axis=1).replace(0, np.nan)
+    w = w[tot.notna()].copy()  # zero classified population = not analysed, never a 0 % outcome
+    tot = tot[tot.notna()]
     for p in range(1, 6):
         w[f"share{p}"] = w[f"ipc_phase{p}_population"] / tot
-    w["phase3plus_share"] = w[["share3", "share4", "share5"]].sum(axis=1)
-    w["phase4plus_share"] = w[["share4", "share5"]].sum(axis=1)
+    w["phase3plus_share"] = w[["share3", "share4", "share5"]].sum(axis=1, min_count=3)
+    w["phase4plus_share"] = w[["share4", "share5"]].sum(axis=1, min_count=2)
     cum = w[["share5"]].values[:, 0]
     phase = np.ones(len(w), dtype=int)
     c = np.zeros(len(w))

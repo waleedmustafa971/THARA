@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+frontend/dist/
+data/raw/**
+data/processed/**
+data/analytical/**
+!data/**/.gitkeep
+data/*.duckdb
+data/*.duckdb.wal
+.env
+*.log

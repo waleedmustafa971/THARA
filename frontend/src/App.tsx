@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
+import { MobileNav } from './components/MobileNav'
+import type { NavGroup } from './components/MobileNav'
 import { Loading } from './components/ui'
 import { DEMO, useApi } from './lib/api'
 import { useLang } from './lib/i18n'
@@ -27,9 +29,12 @@ const Scenarios = lazy(() => import('./pages/Scenarios'))
 const Optimization = lazy(() => import('./pages/Optimization'))
 const Observatory = lazy(() => import('./pages/Observatory'))
 const Methodology = lazy(() => import('./pages/Methodology'))
+const Report = lazy(() => import('./pages/Report'))
+const Glossary = lazy(() => import('./pages/Glossary'))
 
-const NAV: { group: string; items: [string, string][] }[] = [
+const NAV: NavGroup[] = [
   { group: 'Situation', items: [['/', 'Overview'], ['/map', 'Sudan Map'], ['/food-security', 'Food Security'], ['/famine-risk', 'Famine Risk']] },
+  { group: 'Plain language', items: [['/report', 'Situation Report'], ['/glossary', 'Terminology']] },
   { group: 'Drivers', items: [['/agriculture', 'Agricultural Stress'], ['/markets', 'Food Markets'], ['/displacement', 'Displacement']] },
   { group: 'Analysis', items: [['/models', 'Predictive Models'], ['/scenarios', 'Scenario Simulator'], ['/optimization', 'Aid Optimization']] },
   { group: 'Evidence', items: [['/data', 'Data Observatory'], ['/methodology', 'Research & Methodology']] },
@@ -41,6 +46,7 @@ export default function App() {
   useEffect(() => { document.title = t('THARA — Sudan food security intelligence') }, [t])
   return (
     <div className="shell">
+      <MobileNav nav={NAV} />
       <aside className="sidebar">
         <div className="brand">
           <b>THARA</b>
@@ -87,6 +93,8 @@ export default function App() {
               <Route path="/optimization" element={<Optimization />} />
               <Route path="/data" element={<Observatory />} />
               <Route path="/methodology" element={<Methodology />} />
+              <Route path="/report" element={<Report />} />
+              <Route path="/glossary" element={<Glossary />} />
               <Route path="*" element={<p>{t('Page not found.')}</p>} />
             </Routes>
           </Suspense>

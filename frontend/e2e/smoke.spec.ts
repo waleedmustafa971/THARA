@@ -14,6 +14,8 @@ const PAGES: [string, RegExp][] = [
   ['/optimization', /Aid allocation optimisation/],
   ['/data', /Data observatory/],
   ['/methodology', /Research & methodology/],
+  ['/report', /Situation report/],
+  ['/glossary', /Terminology/],
 ]
 
 const SHOTS = process.env.THARA_SCREENSHOTS

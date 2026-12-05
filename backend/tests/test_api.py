@@ -12,7 +12,7 @@ GET_ENDPOINTS = [
     "/api/v1/food-security/forecasts", "/api/v1/famine-risk/estimates", "/api/v1/agriculture/stress",
     "/api/v1/markets/prices", "/api/v1/displacement", "/api/v1/map/layers", "/api/v1/models",
     "/api/v1/models/comparison/food-security", "/api/v1/models/comparison/prices", "/api/v1/features",
-    "/api/v1/data-sources", "/api/v1/data-quality", "/api/v1/audit-log", "/api/v1/scenarios",
+    "/api/v1/data-sources", "/api/v1/data-quality", "/api/v1/audit-log", "/api/v1/scenarios", "/api/v1/report",
 ]
 
 
@@ -138,3 +138,19 @@ def test_region_includes_nutrition(api):
     j = api.get("/api/v1/regions/SD02136").json()   # Um Kadada (North Darfur), surveyed in S3M II
     sets = {n["dataset_id"] for n in j["nutrition"]}
     assert sets == {"unicef_gam_caseload_sdn", "s3m_ii_sdn_2018"}
+
+
+def test_report_facts_are_consistent_with_their_sources(api):
+    j = api.get("/api/v1/report").json()
+    ipc = j["ipc"]
+    assert 0 < ipc["phase3plus_share"] <= 1 and ipc["phase3plus_population"] <= ipc["population_analyzed"]
+    shares = [s["share"] for s in j["states"]]
+    assert shares == sorted(shares, reverse=True) and all(0 <= x <= 1 for x in shares)
+    # state shares are population-weighted over parts, never an average of published part shares
+    for s in j["states"]:
+        assert abs(s["share"] - s["phase3plus_population"] / s["population_analyzed"]) < 1e-9
+    m = j["model"]
+    assert 0 <= m["n_high"] <= m["n"] and len(m["top"]) <= 5
+    assert all(t["lower"] <= t["point"] <= t["upper"] for t in m["top"])
+    assert j["harvest"]["n_below"] <= j["harvest"]["n_states"]
+    assert j["nutrition"]["s3m_year"] == 2018

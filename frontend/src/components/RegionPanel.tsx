@@ -56,8 +56,8 @@ export function RegionPanel({ geoId, onClose }: { geoId: string; onClose?: () =>
     legend: { show: false },
   }), [ind, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (r.error) return <ErrorBox error={r.error} />
-  if (!r.data) return <Loading what="region" />
+  if (r.error) return <div className="region-panel"><ErrorBox error={r.error} /></div>
+  if (!r.data) return <div className="region-panel"><Loading what="region" /></div>
   const nut: J[] = r.data.nutrition ?? []
   const s3m = nut.filter((x) => x.dataset_id === 's3m_ii_sdn_2018')
   const gam = nut.filter((x) => x.dataset_id === 'unicef_gam_caseload_sdn')
@@ -73,7 +73,7 @@ export function RegionPanel({ geoId, onClose }: { geoId: string; onClose?: () =>
   const other = lang === 'ar' ? u.name_en : u.name_ar ?? ''
   const last = official[official.length - 1]
   return (
-    <div className="grid" style={{ gap: 12 }}>
+    <div className="grid region-panel" style={{ gap: 12 }}>
       <Card title={name} sub={`${stateName(u.adm1_name, u.adm1_id)} · ${u.geo_id} · ${other}`}
         right={onClose && <button onClick={onClose} aria-label={t('Close region panel')}>✕</button>}>
         <dl className="kv">

@@ -16,6 +16,8 @@ const PAGES: [string, string][] = [
   ['/optimization', 'تحسين توزيع المساعدات'],
   ['/data', 'مرصد البيانات'],
   ['/methodology', 'البحث والمنهجية'],
+  ['/report', 'تقرير الوضع'],
+  ['/glossary', 'المصطلحات'],
 ]
 const SHOTS = process.env.THARA_SCREENSHOTS
 

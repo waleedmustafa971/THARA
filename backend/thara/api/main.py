@@ -352,6 +352,104 @@ def market_prices(commodity: str = "Sorghum", pricetype: str = "Retail", market_
                                   "data are available, so true affordability is not estimated."}
 
 
+# ---------------------------------------------------------------- plain-language report
+@app.get("/api/v1/report")
+def report():
+    """Facts behind the plain-language situation report. Every figure is taken from the same tables as the
+    specialist pages; nothing is computed here that is not shown elsewhere. The frontend writes the sentences."""
+    ov = overview()
+    li = ov["latest_ipc"]
+    cur = li["periods"].get("current", {})
+    hist = ov["ipc_history_phase3plus"]
+    prev = hist[-2] if len(hist) >= 2 else None
+    # state shares: a state may be published in several parts, so add populations before dividing
+    st = q("""SELECT o.geographic_id geo_id, g.name_en, g.name_ar, o.indicator, sum(o.value) v
+              FROM observations o JOIN geo_units g ON g.geo_id = o.geographic_id
+              WHERE o.dataset_id='ipc_sdn' AND o.geographic_level='adm1'
+                AND json_extract_string(o.attributes,'$.analysis') = ?
+                AND json_extract_string(o.attributes,'$.validity_period') = 'current'
+                AND o.indicator IN ('ipc_phase3plus_population','ipc_population_analyzed','ipc_phase4_population')
+                AND o.value IS NOT NULL
+              GROUP BY ALL""", [li["analysis"]])
+    states = []
+    if len(st):
+        w = st.pivot_table(index=["geo_id", "name_en", "name_ar"], columns="indicator", values="v").reset_index()
+        w = w[w.ipc_population_analyzed > 0]
+        w["share"] = w.ipc_phase3plus_population / w.ipc_population_analyzed
+        states = records(w.sort_values("share", ascending=False).rename(columns={
+            "ipc_phase3plus_population": "phase3plus_population", "ipc_phase4_population": "phase4_population",
+            "ipc_population_analyzed": "population_analyzed"}))
+    # model outlook (Model B, latest issue)
+    model = None
+    if table_exists("model_predictions"):
+        p = q("""SELECT p.geographic_id geo_id, g.name_en, g.name_ar, s.name_en state_en, s.name_ar state_ar,
+                        p.issue_date, p.target_period_start, p.point, p.lower, p.upper,
+                        json_extract(p.probabilities,'$.p_share_ge_20pct')::DOUBLE p20, p.data_completeness
+                 FROM model_predictions p JOIN geo_units g ON g.geo_id = p.geographic_id
+                 LEFT JOIN geo_units s ON s.geo_id = g.adm1_id
+                 WHERE p.model_id='model_b_bayes_phase3plus'
+                   AND p.issue_date = (SELECT max(issue_date) FROM model_predictions
+                                       WHERE model_id='model_b_bayes_phase3plus')""")
+        if len(p):
+            model = {"issue_date": _clean(p.issue_date.iloc[0]), "target_period_start": _clean(p.target_period_start.iloc[0]),
+                     "n": int(len(p)), "n_high": int((p.p20 > 0.8).sum()),
+                     "mean_completeness": _clean(p.data_completeness.mean()),
+                     "top": records(p.sort_values("point", ascending=False).head(5))}
+    # sorghum prices: latest month with a year-on-year change
+    prices = None
+    if table_exists("art_model_e_price_indicators"):
+        pi = q("""SELECT month, price_sdg, yoy_inflation, n_markets FROM art_model_e_price_indicators
+                  WHERE commodity='Sorghum' AND yoy_inflation IS NOT NULL ORDER BY month DESC LIMIT 1""")
+        prices = records(pi)[0] if len(pi) else None
+    # displacement: the DTM overview series only (operations are never summed)
+    dtm = q("""SELECT observation_date, json_extract_string(attributes,'$.operation') operation, sum(value) idps
+               FROM observations WHERE dataset_id='iom_dtm_sdn' AND geographic_level='adm2'
+               AND json_extract_string(attributes,'$.reason')='Conflict'
+               AND observation_date = (SELECT max(observation_date) FROM observations
+                                       WHERE dataset_id='iom_dtm_sdn' AND geographic_level='adm2')
+               GROUP BY 1, 2 ORDER BY idps DESC LIMIT 1""")
+    displacement = records(dtm)[0] if len(dtm) else None
+    # harvest: latest season's state staple production vs the previous five years
+    sp = pd.DataFrame(state_production())
+    harvest = None
+    if len(sp) and sp.log_anomaly.notna().any():
+        y = int(sp[sp.log_anomaly.notna()].ag_year.max())
+        last = sp[(sp.ag_year == y) & sp.log_anomaly.notna()]
+        harvest = {"ag_year": y, "n_states": int(len(last)), "n_below": int((last.log_anomaly < 0).sum()),
+                   "median_change": _clean(float(np.expm1(last.log_anomaly.median())))}
+    nut = q("""SELECT indicator, value, json_extract_string(attributes,'$.planning_year') yr, dataset_id
+               FROM observations WHERE (dataset_id='s3m_ii_sdn_2018' AND geographic_level='adm0'
+                                        AND indicator IN ('s3m_wasting_whz','s3m_stunting_haz'))
+                 OR (dataset_id='unicef_gam_caseload_sdn'
+                     AND indicator IN ('nutrition_u5_gam_caseload','nutrition_u5_sam_caseload'))""")
+    nutrition = None
+    if len(nut):
+        s3 = nut[nut.dataset_id == "s3m_ii_sdn_2018"].set_index("indicator").value
+        cl = nut[nut.dataset_id == "unicef_gam_caseload_sdn"]
+        yr = cl.yr.max() if len(cl) else None
+        tot = cl[cl.yr == yr].groupby("indicator").value.sum()
+        nutrition = {"s3m_year": 2018, "wasting_pct": _clean(s3.get("s3m_wasting_whz")),
+                     "stunting_pct": _clean(s3.get("s3m_stunting_haz")), "caseload_year": yr,
+                     "gam_caseload": _clean(tot.get("nutrition_u5_gam_caseload")),
+                     "sam_caseload": _clean(tot.get("nutrition_u5_sam_caseload"))}
+    u5 = q("""SELECT year(observation_date) yr, value FROM observations WHERE indicator='wdi_sh_dyn_mort'
+              AND value IS NOT NULL ORDER BY observation_date DESC LIMIT 1""")
+    return {
+        "ipc": {"analysis": li["analysis"], "period": cur.get("period"), "source_url": li["source_url"],
+                "population_analyzed": cur.get("ipc_population_analyzed"),
+                "phase3plus_population": cur.get("ipc_phase3plus_population"),
+                "phase3plus_share": cur.get("ipc_phase3plus_share"),
+                "phase4_population": cur.get("ipc_phase4_population"),
+                "phase5_population": cur.get("ipc_phase5_population"),
+                "previous": prev,
+                "projections": [{"name": k, **v} for k, v in li["periods"].items() if k != "current"]},
+        "states": states, "model": model, "prices": prices, "displacement": displacement, "harvest": harvest,
+        "nutrition": nutrition,
+        "under5_mortality": records(u5)[0] if len(u5) else None,
+        "coverage": ov["coverage"],
+    }
+
+
 # ---------------------------------------------------------------- displacement
 @app.get("/api/v1/displacement")
 def displacement(geo_id: str | None = None):

@@ -1,0 +1,10 @@
+# Runtime dependencies of the API only (the data pipeline is not deployed).
+fastapi==0.165.1
+starlette==1.10.0
+pydantic==2.14.4
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+duckdb==2.0.1
+python-dotenv==1.2.4
+threadpoolctl==3.8.0

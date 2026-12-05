@@ -154,3 +154,31 @@ def test_report_facts_are_consistent_with_their_sources(api):
     assert all(t["lower"] <= t["point"] <= t["upper"] for t in m["top"])
     assert j["harvest"]["n_below"] <= j["harvest"]["n_states"]
     assert j["nutrition"]["s3m_year"] == 2018
+
+
+def test_read_only_mode_serves_runs_without_writing(monkeypatch):
+    """Deployments with a read-only file system (THARA_READ_ONLY=1): scenario and optimisation runs still work
+    and nothing is written to the database."""
+    import dataclasses
+
+    import thara.config
+    import thara.storage.db as db
+    from thara.api.main import OptimizationRequest, optimize
+    from thara.models.scenarios import simulate
+
+    def audit_rows():
+        with db.session(read_only=True) as con:
+            return con.execute("SELECT count(*) FROM audit_log").fetchone()[0], \
+                con.execute("SELECT count(*) FROM scenario_definitions").fetchone()[0]
+
+    before = audit_rows()
+    ro = dataclasses.replace(thara.config.settings, read_only=True)
+    monkeypatch.setattr(thara.config, "settings", ro)
+    monkeypatch.setattr(db, "settings", ro)
+    with db.session() as con:  # read-only even when a writable session is asked for
+        with pytest.raises(Exception):
+            con.execute("CREATE TABLE _ro_probe (x INT)")
+    assert simulate({"name": "ro", "price_change_pct": 20})["scenario_id"]
+    assert optimize(OptimizationRequest())["status"] == "optimal"
+    monkeypatch.undo()
+    assert audit_rows() == before

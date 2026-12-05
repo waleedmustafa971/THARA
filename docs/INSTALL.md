@@ -140,10 +140,32 @@ docker compose --profile jobs up -d scheduler
 > The compose file and Dockerfiles were written but **not built or run**, because Docker was not
 > available in the development environment. Treat them as untested.
 
+## Vercel deployment
+
+The public site (https://thara-vert.vercel.app) runs the whole stack on Vercel: the built frontend is served as
+static files and the FastAPI app runs as one Python function that opens the bundled `thara.duckdb` read-only.
+Simulation and optimisation work; their runs are not written to the audit log there (`THARA_READ_ONLY=1`),
+because Vercel's file system is read-only.
+
+```bash
+python scripts/vercel_bundle.py        # build the frontend, assemble .vercel-bundle/ (gitignored)
+cd .vercel-bundle
+vercel link --project thara            # first time only
+vercel deploy --prod
+```
+
+The bundle contains only the built site, `backend/thara`, the database and the few files the API reads
+(model outputs, two processed parquet files, snapshot manifests): about 116 MB. `.env`, raw downloads and the
+pipeline are never copied, and the bundle's `.vercelignore` excludes any `.env*` file. The runtime
+requirements (`deploy/vercel/requirements.txt`) leave out pyarrow and scikit-learn, which only the pipeline
+needs, to keep the function under Vercel's 500 MB limit. To publish new data, rerun the pipeline locally, then
+rebuild the bundle and deploy again. Check a deployment with
+`THARA_BASE_URL=https://thara-vert.vercel.app npx playwright test`.
+
 ## Tests
 
 ```bash
-cd backend && python -m pytest                  # 86 tests (+1 skipped unless pgserver): units, models, data integrity, API contract
+cd backend && python -m pytest                  # 109 tests (+1 skipped unless pgserver): units, models, data integrity, API contract, read-only mode
 # integrity/API tests skip automatically when data/thara.duckdb does not exist
 
 cd frontend
@@ -153,7 +175,8 @@ THARA_E2E_START=1 npx playwright test           # or let Playwright start Vite i
 THARA_BASE_URL=http://localhost:4173 npx playwright test -g "light theme"   # run against a demo/preview build
 ```
 
-The Playwright suite opens all 12 pages in both themes. It fails on any console error, page
+The Playwright suite opens all 14 pages in both themes. It fails on any console error, page
 error or failed API call. It also checks the model disclaimers, the "No data — not zero" map
 legend, the region panel, a scenario simulation, an optimisation solve and the theme toggle.
-`e2e/arabic.spec.ts` (18 tests) opens every page in Arabic and checks right-to-left layout, Arabic place names, every map layer, the famine disclaimer, scenario and optimisation results, and that no string is untranslated.
+`e2e/mobile.spec.ts` (19 tests) opens every page on a phone-sized screen and checks it fits the width, that the tab bar and menu navigate, that the locality panel opens as a bottom sheet, that the terminology search filters, and that the report and menu work in Arabic.
+`e2e/arabic.spec.ts` (21 tests) opens every page in Arabic and checks right-to-left layout, Arabic place names, every map layer, the famine disclaimer, scenario and optimisation results, and that no string is untranslated.

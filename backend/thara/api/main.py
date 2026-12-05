@@ -71,6 +71,13 @@ def q(sql: str, params: list | None = None) -> pd.DataFrame:
         return con.execute(sql, params or []).df()
 
 
+def read_parquet(path) -> pd.DataFrame:
+    """Read a parquet file with DuckDB (keeps the deployed API free of the large pyarrow dependency)."""
+    import duckdb
+    with duckdb.connect() as con:
+        return con.execute("SELECT * FROM read_parquet(?)", [str(path)]).df()
+
+
 def table_exists(name: str) -> bool:
     return not q("SELECT 1 FROM information_schema.tables WHERE table_name=?", [name]).empty
 
@@ -315,7 +322,7 @@ def state_production() -> list[dict]:
     path = settings.processed_dir / "fewsnet_crop_production_sdn" / "state_staple_production.parquet"
     if not path.exists():
         return []
-    d = pd.read_parquet(path)
+    d = read_parquet(path)
     names = q("SELECT geo_id, name_en FROM geo_units WHERE level=1")
     d = d.merge(names, on="geo_id", how="left").sort_values(["geo_id", "ag_year"])
     d = d.rename(columns={"t_all": "staple_tonnes", "t": "compared_tonnes", "baseline": "baseline_tonnes"})
@@ -326,9 +333,8 @@ def state_production() -> list[dict]:
 # ---------------------------------------------------------------- markets
 @app.get("/api/v1/markets/prices")
 def market_prices(commodity: str = "Sorghum", pricetype: str = "Retail", market_id: int | None = None):
-    import pyarrow.parquet as pq  # noqa: F401
     from thara.config import settings
-    mp = pd.read_parquet(settings.processed_dir / "wfp_food_prices_sdn" / "market_prices.parquet")
+    mp = read_parquet(settings.processed_dir / "wfp_food_prices_sdn" / "market_prices.parquet")
     sub = mp[(mp.commodity == commodity) & (mp.pricetype == pricetype)]
     if market_id:
         sub = sub[sub.market_id == market_id]
@@ -759,7 +765,9 @@ def optimize(req: OptimizationRequest):
     if not a["hubs"]:
         a.pop("hubs")
     res = solve(a)
-    with db.session() as con:
-        con.execute("INSERT INTO audit_log VALUES (current_timestamp::VARCHAR,'api','optimization_run','',?)",
-                    [json.dumps({k: v for k, v in a.items() if k != "accessible_fraction_overrides"})])
+    from thara.config import settings
+    if not settings.read_only:
+        with db.session() as con:
+            con.execute("INSERT INTO audit_log VALUES (current_timestamp::VARCHAR,'api','optimization_run','',?)",
+                        [json.dumps({k: v for k, v in a.items() if k != "accessible_fraction_overrides"})])
     return json.loads(json.dumps(res, default=_clean))

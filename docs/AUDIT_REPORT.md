@@ -216,7 +216,7 @@ mortality data (unavailable openly).
 * **Bidirectional text.** Numbers inside Arabic sentences are wrapped in left-to-right isolates, so dates
   ("2026-02-01"), ranges ("0.2–0.4") and thresholds ("≥ 20%") keep their order. Digits stay Western. Charts and
   the map keep time and longitude running left to right.
-* **Checks.** `npm run check:i18n` (592 interface strings, 0 missing) and `e2e/arabic.spec.ts` (18 tests,
+* **Checks.** `npm run check:i18n` (684 interface strings, 0 missing) and `e2e/arabic.spec.ts` (21 tests,
   including a check that no page requests a missing translation). The static demo includes the gazetteer.
 * **Not done.** The Arabic text has not been reviewed by a native Sudanese Arabic speaker or an IPC practitioner;
   it should be before the interface is shown to Arabic-speaking users. Generated reports (`docs/generated/`) and

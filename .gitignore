@@ -17,3 +17,7 @@ data/pipeline_status.json
 data/*.tmp
 frontend/dist-demo/
 frontend/public/demo/
+
+# Vercel deployment bundle (scripts/vercel_bundle.py)
+.vercel-bundle/
+.vercel/

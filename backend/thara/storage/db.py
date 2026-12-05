@@ -92,6 +92,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 
 def connect(read_only: bool = False) -> duckdb.DuckDBPyConnection:
+    if settings.read_only:
+        # read-only file system: never write, and keep DuckDB's scratch files in the writable temp directory
+        import tempfile
+        tmp = tempfile.gettempdir()
+        return duckdb.connect(str(settings.duckdb_path), read_only=True,
+                              config={"temp_directory": f"{tmp}/duckdb", "home_directory": tmp})
     settings.duckdb_path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(settings.duckdb_path), read_only=read_only)
     return con

@@ -38,6 +38,9 @@ class Settings:
     acled_password: str | None = field(default_factory=lambda: os.getenv("ACLED_PASSWORD"))
     hapi_app_identifier: str | None = field(default_factory=lambda: os.getenv("HDX_HAPI_APP_IDENTIFIER"))
     earthdata_token: str | None = field(default_factory=lambda: os.getenv("EARTHDATA_TOKEN"))
+    # Read-only deployments (e.g. serverless hosting with a read-only file system): the database is opened
+    # read-only and API runs (scenarios, optimisation) are not written to the audit log.
+    read_only: bool = field(default_factory=lambda: os.getenv("THARA_READ_ONLY", "").lower() in ("1", "true", "yes"))
 
     @property
     def raw_dir(self) -> Path:

@@ -25,6 +25,17 @@ import pandas as pd
 from thara.models import bayes as B
 from thara.storage import db, raw
 
+
+class _NullCon:
+    """Stands in for a database connection in read-only deployments: runs are not recorded."""
+    def execute(self, *a, **k):
+        return self
+
+
+def _no_write():
+    from contextlib import nullcontext
+    return nullcontext(_NullCon())
+
 _MODEL_CACHE: dict = {}
 
 
@@ -88,7 +99,8 @@ def simulate(shocks: dict, geo_ids: list[str] | None = None, n_draws: int | None
     res = pd.DataFrame(rows).sort_values("difference_median", ascending=False)
     tot = diff[:, has_pop] @ pop[has_pop]
     sid = uuid.uuid4().hex[:10]
-    with db.session() as con:
+    from thara.config import settings
+    with (db.session() if not settings.read_only else _no_write()) as con:
         con.execute("INSERT INTO scenario_definitions VALUES (?,?,?,?,?,?)",
                     [sid, shocks.get("name", "custom"), shocks.get("description", ""), json.dumps(shocks),
                      raw.utc_now_iso(), "hypothetical_scenario"])

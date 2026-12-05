@@ -7,15 +7,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import (
-    average_precision_score,
-    brier_score_loss,
-    f1_score,
-    log_loss,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-)
 
 
 # ----------------------------------------------------------------- splitters
@@ -51,6 +42,9 @@ def regression_metrics(y, yhat, lower=None, upper=None) -> dict:
 
 
 def classification_metrics(y_true, p, threshold: float = 0.5) -> dict:
+    # imported here: scikit-learn is needed to evaluate models, not to serve them
+    from sklearn.metrics import (average_precision_score, brier_score_loss, f1_score, log_loss, precision_score,
+                                 recall_score, roc_auc_score)
     y, p = np.asarray(y_true, int), np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
     out = {"n": int(len(y)), "prevalence": float(y.mean()) if len(y) else np.nan}
     if len(y) == 0:

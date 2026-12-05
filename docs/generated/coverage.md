@@ -1,4 +1,4 @@
-# Coverage and freshness (generated 2026-12-04T17:46:51+00:00)
+# Coverage and freshness (generated 2026-12-05T05:58:57+00:00)
 
 ## Locality observation status
 
@@ -68,26 +68,30 @@
 
 | dataset_id | last_retrieved_at | observation_end | update_policy_days | last_status | n_observations | enabled | access | days_since_retrieval | data_lag_days | retrieval_overdue |
 |---|---|---|---|---|---|---|---|---|---|---|
-| cod_ab_sdn | 2026-12-04T05:39:17+00:00 |  | 90 | success |  | True | open | 0.0000 |  | False |
-| cod_ps_sdn | 2026-12-04T05:39:22+00:00 | 2025-07-01 00:00:00 | 180 | success | 414 | True | open | 0.0000 | 521.0000 | False |
-| ipc_sdn | 2026-12-04T05:39:46+00:00 | 2026-10-01 00:00:00 | 14 | success | 60123 | True | open | 0.0000 | 64.0000 | False |
-| fewsnet_ipc_sdn | 2026-12-04T05:40:02+00:00 | 2026-10-01 00:00:00 | 30 | success | 9157 | True | open | 0.0000 | 64.0000 | False |
-| hapi_food_security | 2026-12-04T05:40:05+00:00 |  | 14 | success |  | True | open | 0.0000 |  | False |
-| wfp_food_prices_sdn | 2026-12-04T05:40:12+00:00 | 2026-10-01 00:00:00 | 30 | success | 46934 | True | open | 0.0000 | 64.0000 | False |
-| wfp_rainfall_sdn | 2026-12-04T05:40:21+00:00 | 2026-11-01 00:00:00 | 10 | success | 603900 | True | open | 0.0000 | 33.0000 | False |
-| wfp_ndvi_sdn | 2026-12-04T05:40:37+00:00 | 2026-11-01 00:00:00 | 10 | success | 160857 | True | open | 0.0000 | 33.0000 | False |
+| cod_ab_sdn | 2026-12-04T05:39:17+00:00 |  | 90 | success |  | True | open | 1.0000 |  | False |
+| cod_ps_sdn | 2026-12-04T05:39:22+00:00 | 2025-07-01 00:00:00 | 180 | success | 414 | True | open | 1.0000 | 522.0000 | False |
+| ipc_sdn | 2026-12-04T05:39:46+00:00 | 2026-10-01 00:00:00 | 14 | success | 60123 | True | open | 1.0000 | 65.0000 | False |
+| fewsnet_ipc_sdn | 2026-12-04T05:40:02+00:00 | 2026-10-01 00:00:00 | 30 | success | 9157 | True | open | 1.0000 | 65.0000 | False |
+| hapi_food_security | 2026-12-04T05:40:05+00:00 |  | 14 | success |  | True | open | 1.0000 |  | False |
+| wfp_food_prices_sdn | 2026-12-04T05:40:12+00:00 | 2026-10-01 00:00:00 | 30 | success | 46934 | True | open | 1.0000 | 65.0000 | False |
+| wfp_rainfall_sdn | 2026-12-04T05:40:21+00:00 | 2026-11-01 00:00:00 | 10 | success | 603900 | True | open | 1.0000 | 34.0000 | False |
+| wfp_ndvi_sdn | 2026-12-04T05:40:37+00:00 | 2026-11-01 00:00:00 | 10 | success | 160857 | True | open | 1.0000 | 34.0000 | False |
 | chirps_monthly_africa |  |  | 30 |  |  | False | open |  |  | False |
-| iom_dtm_sdn | 2026-12-04T05:40:48+00:00 | 2026-10-31 00:00:00 | 30 | success | 68169 | True | open | 0.0000 | 34.0000 | False |
-| hapi_idps | 2026-12-04T05:40:57+00:00 |  | 30 | success |  | True | open | 0.0000 |  | False |
-| hapi_refugees | 2026-12-04T05:41:01+00:00 | 2025-01-01 00:00:00 | 90 | success | 132 | True | open | 0.0000 | 702.0000 | False |
-| hapi_conflict_events | 2026-12-04T05:41:08+00:00 | 2026-11-01 00:00:00 | 14 | success | 407106 | True | open | 0.0000 | 33.0000 | False |
-| hapi_humanitarian_needs | 2026-12-04T05:41:31+00:00 | 2026-01-01 00:00:00 | 90 | success | 9114 | True | open | 0.0000 | 337.0000 | False |
-| hapi_national_risk | 2026-12-04T05:41:54+00:00 | 2025-01-01 00:00:00 | 180 | success | 5 | True | open | 0.0000 | 702.0000 | False |
-| hapi_poverty | 2026-12-04T05:41:58+00:00 | 2014-01-01 00:00:00 | 365 | success | 100 | True | open | 0.0000 | 4720.0000 | False |
-| faostat_qcl_sdn | 2026-12-04T05:42:02+00:00 | 2011-01-01 00:00:00 | 180 | success | 13759 | True | open | 0.0000 | 5816.0000 | False |
-| faostat_fs_sdn | 2026-12-04T05:42:10+00:00 | 2025-01-01 00:00:00 | 180 | success | 863 | True | open | 0.0000 | 702.0000 | False |
-| faostat_bulk_qcl | 2026-12-04T05:45:51+00:00 | 2024-01-01 00:00:00 | 180 | success | 3467 | True | open | 0.0000 | 1068.0000 | False |
-| wb_wdi_sdn | 2026-12-04T05:42:14+00:00 | 2025-01-01 00:00:00 | 90 | success | 449 | True | open | 0.0000 | 702.0000 | False |
+| iom_dtm_sdn | 2026-12-04T05:40:48+00:00 | 2026-10-31 00:00:00 | 30 | success | 68169 | True | open | 1.0000 | 35.0000 | False |
+| hapi_idps | 2026-12-04T05:40:57+00:00 |  | 30 | success |  | True | open | 1.0000 |  | False |
+| hapi_refugees | 2026-12-04T05:41:01+00:00 | 2025-01-01 00:00:00 | 90 | success | 132 | True | open | 1.0000 | 703.0000 | False |
+| hapi_conflict_events | 2026-12-04T05:41:08+00:00 | 2026-11-01 00:00:00 | 14 | success | 407106 | True | open | 1.0000 | 34.0000 | False |
+| hapi_humanitarian_needs | 2026-12-04T05:41:31+00:00 | 2026-01-01 00:00:00 | 90 | success | 9114 | True | open | 1.0000 | 338.0000 | False |
+| hapi_national_risk | 2026-12-04T05:41:54+00:00 | 2025-01-01 00:00:00 | 180 | success | 5 | True | open | 1.0000 | 703.0000 | False |
+| hapi_poverty | 2026-12-04T05:41:58+00:00 | 2014-01-01 00:00:00 | 365 | success | 100 | True | open | 1.0000 | 4721.0000 | False |
+| faostat_qcl_sdn | 2026-12-04T05:42:02+00:00 | 2011-01-01 00:00:00 | 180 | success | 13759 | True | open | 1.0000 | 5817.0000 | False |
+| faostat_fs_sdn | 2026-12-04T05:42:10+00:00 | 2025-01-01 00:00:00 | 180 | success | 863 | True | open | 1.0000 | 703.0000 | False |
+| faostat_bulk_qcl | 2026-12-04T05:45:51+00:00 | 2024-01-01 00:00:00 | 180 | success | 3467 | True | open | 1.0000 | 1069.0000 | False |
+| asap_cropland_sdn | 2026-12-05T05:09:46+00:00 | 2026-11-01 00:00:00 | 10 | success | 385232 | True | open | 0.0000 | 34.0000 | False |
+| fewsnet_crop_production_sdn | 2026-12-05T05:37:42+00:00 | 2026-03-31 00:00:00 | 90 | success | 18456 | True | open | 0.0000 | 249.0000 | False |
+| unicef_gam_caseload_sdn | 2026-12-05T05:37:46+00:00 | 2025-01-01 00:00:00 | 180 | success | 1131 | True | open | 0.0000 | 703.0000 | False |
+| s3m_ii_sdn_2018 | 2026-12-05T05:37:53+00:00 | 2018-01-01 00:00:00 | 3650 | success | 1632 | True | open | 0.0000 | 3260.0000 | False |
+| wb_wdi_sdn | 2026-12-05T05:37:57+00:00 | 2025-01-01 00:00:00 | 90 | success | 644 | True | open | 0.0000 | 703.0000 | False |
 | ipc_api |  |  | 14 |  |  | False | credentials |  |  | False |
 | acled_events |  |  | 7 |  |  | False | credentials |  |  | False |
 | nasa_imerg |  |  | 30 |  |  | False | credentials |  |  | False |

@@ -10,6 +10,15 @@ import { Card, ErrorBox, Loading, NatureBadge, ObsStatus } from './ui'
 
 const VALIDITY_ORDER = ['current', 'first projection', 'second projection', 'projection']
 
+const NUTRITION_LABEL: Record<string, string> = {
+  s3m_wasting_whz: 'Wasting (WHZ < −2)', s3m_severe_wasting_whz: 'Severe wasting (WHZ < −3)',
+  s3m_gam_muac: 'Acute malnutrition by MUAC (< 125 mm)', s3m_sam_muac: 'Severe acute malnutrition by MUAC (< 115 mm)',
+  s3m_oedema: 'Oedema', s3m_stunting_haz: 'Stunting (HAZ < −2)', s3m_underweight_waz: 'Underweight (WAZ < −2)',
+  s3m_carer_muac_lt210: 'Carers with MUAC < 210 mm',
+  nutrition_u5_gam_caseload: 'Global acute malnutrition', nutrition_u5_sam_caseload: 'Severe acute malnutrition',
+  nutrition_u5_mam_caseload: 'Moderate acute malnutrition',
+}
+
 const VALIDITY_LABEL: Record<string, string> = {
   current: 'Official current analysis', 'first projection': 'Official first projection',
   'second projection': 'Official second projection', projection: 'Official projection',
@@ -49,6 +58,14 @@ export function RegionPanel({ geoId, onClose }: { geoId: string; onClose?: () =>
 
   if (r.error) return <ErrorBox error={r.error} />
   if (!r.data) return <Loading what="region" />
+  const nut: J[] = r.data.nutrition ?? []
+  const s3m = nut.filter((x) => x.dataset_id === 's3m_ii_sdn_2018')
+  const gam = nut.filter((x) => x.dataset_id === 'unicef_gam_caseload_sdn')
+  const gamYears = [...new Set(gam.map((x) => String(x.ps).slice(0, 4)))].sort()
+  const lastInd = [...ind].reverse()
+  const cropShare = ind.find((x: J) => isNum(x.cropland_share))?.cropland_share
+  const cropVeg = lastInd.find((x: J) => isNum(x.fpar_crop_season_z))
+  const prodAnom = lastInd.find((x: J) => isNum(x.cereal_prod_anom))
   const u = r.data.unit
   const cov = r.data.coverage
   const official = (r.data.ipc_history ?? []).filter((x: J) => x.indicator === 'ipc_area_phase_official')
@@ -96,6 +113,37 @@ export function RegionPanel({ geoId, onClose }: { geoId: string; onClose?: () =>
         <Card title={t('Environmental conditions')} sub={t('CHIRPS rainfall & MODIS NDVI (WFP aggregates)')}>
           <Chart option={envOpt} className="chart short" ariaLabel={t('Seasonal rainfall and NDVI')}
             table={{ columns: [t('Month'), t('Rain % normal'), t('NDVI % normal')], rows: ind.map((x: J) => [x.month, fmtNum(x.rain_season_pct, 0), fmtNum(x.ndvi_season_pct, 0)]) }} />
+        </Card>
+      )}
+      {(isNum(cropShare) || cropVeg || prodAnom) && (
+        <Card title={t('Cropland and harvest')} sub={t('JRC ASAP crop mask; state production via FEWS NET')}>
+          <dl className="kv">
+            <dt>{t('Cropland share of area')}</dt><dd>{isNum(cropShare) ? fmtPct(cropShare, 0) : '—'}</dd>
+            <dt>{t('Cropland vegetation, latest season')}</dt><dd>{cropVeg ? <>{fmtNum(cropVeg.fpar_crop_season_z, 2)} <span className="muted small">{t('z-score, as of {m}', { m: String(cropVeg.month).slice(0, 7) })}</span></> : '—'}</dd>
+            <dt>{t('State sorghum + millet production')}</dt><dd>{prodAnom ? <>{`${fmtNum(Math.expm1(prodAnom.cereal_prod_anom) * 100, 0)}%`} <span className="muted small">{t('vs previous 5-year mean (state level)')}</span></> : '—'}</dd>
+          </dl>
+        </Card>
+      )}
+      {(s3m.length > 0 || gam.length > 0) && (
+        <Card title={t('Child nutrition')} right={<NatureBadge nature={s3m.length ? 'observed' : 'planning_figure'} />}>
+          {s3m.length > 0 && <>
+            <p className="small muted">{t('S3M II survey, 2018: measured before the April 2023 war. A baseline, not current status.')}</p>
+            <table className="data">
+              <thead><tr><th>{t('Indicator')}</th><th className="num">{t('Estimate')}</th><th className="num">{t('95% interval')}</th></tr></thead>
+              <tbody>{s3m.map((x) => <tr key={x.indicator}><td>{tr(NUTRITION_LABEL[x.indicator] ?? x.indicator)}</td>
+                <td className="num">{isNum(x.value) ? `${fmtNum(x.value, 1)}%` : '—'}</td>
+                <td className="num">{isNum(x.ci95_low) ? `${fmtNum(x.ci95_low, 1)}–${fmtNum(x.ci95_high, 1)}%` : '—'}</td></tr>)}</tbody>
+            </table></>}
+          {gam.length > 0 && <>
+            <p className="small muted" style={{ marginTop: 10 }}>{t('Children under 5 with acute malnutrition: Nutrition Cluster planning caseloads (estimates, not survey results; years are not directly comparable).')}</p>
+            <table className="data">
+              <thead><tr><th>{t('Indicator')}</th>{gamYears.map((y) => <th key={y} className="num">{y}</th>)}</tr></thead>
+              <tbody>{['nutrition_u5_gam_caseload', 'nutrition_u5_sam_caseload', 'nutrition_u5_mam_caseload'].map((k) => (
+                <tr key={k}><td>{tr(NUTRITION_LABEL[k])}</td>{gamYears.map((y) => {
+                  const v = gam.find((x) => x.indicator === k && String(x.ps).startsWith(y))
+                  return <td key={y} className="num">{v && isNum(v.value) ? fmtInt(v.value) : '—'}</td>
+                })}</tr>))}</tbody>
+            </table></>}
         </Card>
       )}
       {ind.length > 0 && (

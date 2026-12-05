@@ -26,7 +26,11 @@ observation periods) is regenerated from the database in
 | `cod_ps_sdn` | OCHA COD-PS | Baseline population by locality | locality | CC BY | 180 d | retrieved |
 | `faostat_qcl_sdn`, `faostat_bulk_qcl` | FAO | Crop and livestock production (former Sudan to 2011; Sudan from 2012) | country | CC BY-IGO | 180 d | retrieved |
 | `faostat_fs_sdn` | FAO | Food security suite indicators | country | CC BY-IGO | 180 d | retrieved |
-| `wb_wdi_sdn` | World Bank | WDI macro indicators (inflation, exchange rate, GDP, …) | country | CC BY 4.0 | 90 d | retrieved |
+| `wb_wdi_sdn` | World Bank | WDI macro indicators (inflation, exchange rate, GDP, …) and modelled under-5, infant and crude mortality rates | country | CC BY 4.0 | 90 d | retrieved |
+| `asap_cropland_sdn` | JRC ASAP | 10-day vegetation (FPAR z-scores), rainfall, SPI-3 and crop water-satisfaction **averaged over the ASAP crop mask** (and FPAR over the rangeland mask), plus cropland/rangeland area per unit | ASAP unit → locality (area overlap) | © EU, reuse with attribution | 10 d | retrieved |
+| `fewsnet_crop_production_sdn` | FEWS NET FDW (Ministry of Agriculture and Forestry; FAO CFSAM) | Area planted/harvested, production and yield by crop, production system and season, 1975–2025 | state | CC BY | 90 d | retrieved |
+| `unicef_gam_caseload_sdn` | UNICEF / Nutrition Cluster via HDX | Under-5 GAM, SAM and MAM **planning caseloads**, 2022 and 2025 | locality | CC BY | 180 d | retrieved |
+| `s3m_ii_sdn_2018` | Federal Ministry of Health / UNICEF via HDX | S3M II survey 2018: wasting, severe wasting, MUAC, oedema, stunting, underweight, carer MUAC, with 95% intervals | locality (2018 list), state | CC0 | 10 y | retrieved |
 | `ipc_api` | IPC | IPC API | – | IPC terms | – | **optional, needs `IPC_API_KEY`** |
 | `acled_events` | ACLED | Event-level data | – | ACLED EULA | – | **optional, needs registration** |
 | `nasa_imerg` | NASA GES DISC | IMERG precipitation | – | NASA open | – | **optional, needs `EARTHDATA_TOKEN`** |
@@ -42,13 +46,33 @@ their environment variables are set. Credentials are never stored, logged or inc
 
 | Connector | Variables | How to obtain |
 |---|---|---|
-| IPC API | `IPC_API_KEY` | request from IPC (ipcinfo.org) |
-| ACLED API | `ACLED_EMAIL`, `ACLED_API_KEY` | register at acleddata.com and accept the EULA. Event coordinates are aggregated to locality-month **before storage** and never exposed. |
-| NASA IMERG | `EARTHDATA_TOKEN` | NASA Earthdata login |
+| IPC API | `IPC_API_KEY` | request a key with the form at <https://www.ipcinfo.org/ipc-country-analysis/api/> (API reference: <https://docs.api.ipcinfo.org/>). The key is sent as the `key` query parameter and redacted from manifests. |
+| ACLED API | `ACLED_EMAIL`, `ACLED_PASSWORD` | create a myACLED account at <https://acleddata.com/> and accept the terms of use. ACLED retired access keys in 2025: THARA exchanges the email and password for a 24-hour OAuth token (`https://acleddata.com/oauth/token`) held in memory only. Event coordinates are aggregated to locality-month **before storage** and never exposed. |
+| NASA IMERG | `EARTHDATA_TOKEN` | register at <https://urs.earthdata.nasa.gov/users/new>, approve the **NASA GESDISC DATA ARCHIVE** application (Applications → Authorized Apps), then *Generate Token* in your profile. |
 | HDX HAPI | `HDX_HAPI_APP_IDENTIFIER` (optional) | base64 of `app_name:contact`; public HAPI endpoints work without it |
 
 THARA never bypasses access restrictions. Without credentials, a connector records
 `credentials_required` in the quality report and is skipped.
+
+## Crop masks, subnational production and nutrition (added 2026-12-05)
+
+* **Crop masks.** THARA does not process rasters for this. JRC ASAP publishes, for every ASAP GAUL2 unit, 10-day
+  indicator averages computed over its crop mask (v04, ~500 m area-fraction) or rangeland mask. Sudan's 188 ASAP
+  units follow the COD localities closely: 187 of 189 localities lie at least 80% inside one unit. Each locality
+  gets the cropland-weighted mean of the units it overlaps; it is left missing when units with data hold less than
+  half of its estimated cropland. 187 localities receive crop statistics; the 2 with no cropland in the mask do not
+  (rangeland statistics cover all 189). Cropland averages 24% of a locality's area. The mask is
+  static (2023), so it does not track fields abandoned or opened during the war.
+* **Subnational production.** FEWS NET's Data Warehouse holds the Ministry of Agriculture and FAO CFSAM state
+  figures. State boundaries changed in 1994, 2005, 2012 and 2013, so only seasons reported on the current
+  18-state boundary sets (2013 onwards) are attached to current p-codes; earlier rows are stored with their
+  historical state names. There is no open locality-level production series.
+* **Nutrition.** Two sources, kept apart: the S3M II survey (2018, measured, pre-war, with 95% intervals; 2018
+  locality names matched by name) and Nutrition Cluster caseloads (2022, 2025; planning estimates, not survey
+  results). THARA never divides caseloads by another population figure to make a rate.
+* **Mortality.** No open locality- or state-level mortality data exist for Sudan. Only national, modelled
+  annual rates (UN IGME / UN WPP via the World Bank) are stored. They cannot indicate famine-level mortality
+  anywhere, and THARA makes no mortality estimates.
 
 ## Collection etiquette
 
@@ -70,7 +94,7 @@ analytical layers are fully reproducible from the raw layer.
 
 ## Unified observation schema
 
-Each of the 1,384,549 observations carries:
+Each observation carries:
 
 | Field | Meaning |
 |---|---|

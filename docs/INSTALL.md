@@ -35,7 +35,7 @@ to the database, the raw-layer manifests or the logs.
 | `THARA_SCHEDULE_AT` | `03:30` | daily scheduled run, UTC |
 | `THARA_RETRY_BASE_MIN` | `15` | first retry after a failed scheduled run (doubles, max 6 h) |
 | `THARA_LOCK_STALE_HOURS` | `6` | age after which an abandoned pipeline lock is broken |
-| `IPC_API_KEY`, `ACLED_EMAIL`, `ACLED_API_KEY`, `EARTHDATA_TOKEN`, `HDX_HAPI_APP_IDENTIFIER` | – | optional connectors (see [DATA.md](DATA.md#credentials)) |
+| `IPC_API_KEY`, `ACLED_EMAIL`, `ACLED_PASSWORD`, `EARTHDATA_TOKEN`, `HDX_HAPI_APP_IDENTIFIER` | – | optional connectors (see [DATA.md](DATA.md#credentials)) |
 
 ### Pipeline
 

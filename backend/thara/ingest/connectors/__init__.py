@@ -2,9 +2,11 @@ from thara.ingest.connectors.base import Connector
 from thara.ingest.connectors.hdx import HDXConnector
 from thara.ingest.connectors.others import (
     AcledApiConnector,
+    AsapConnector,
     ChirpsConnector,
     EarthdataConnector,
     FaostatBulkConnector,
+    FewsNetCropConnector,
     FewsNetFDWConnector,
     IPCApiConnector,
     WorldBankConnector,
@@ -14,6 +16,8 @@ from thara.registry.sources import DatasetSpec
 CONNECTORS: dict[str, type[Connector]] = {
     "hdx": HDXConnector,
     "fewsnet_fdw": FewsNetFDWConnector,
+    "fewsnet_crop": FewsNetCropConnector,
+    "asap": AsapConnector,
     "worldbank": WorldBankConnector,
     "faostat_bulk": FaostatBulkConnector,
     "chirps": ChirpsConnector,

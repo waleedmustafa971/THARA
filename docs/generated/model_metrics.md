@@ -1,4 +1,4 @@
-# Model registry and validation metrics (generated 2026-12-04T17:46:51+00:00)
+# Model registry and validation metrics (generated 2026-12-05T05:58:56+00:00)
 
 ## Registered models
 
@@ -8,7 +8,7 @@
 | model_b_bayes_phase4plus | 1.1.0 | bayesian_hierarchical | candidate | experimental | 832 | 2022-04 – 2026-02 | rolling origin by IPC round |
 | benchmark_ipc_projection | 1.0.0 | benchmark | benchmark | reference | 0 | n/a | same folds |
 | model_f_displacement | 1.0.0 | descriptive_index | analysis | experimental | 189 | latest | Spearman(log1p idp_share, Δ Phase3+) = -0.015 (p=0.722, n=568) |
-| model_d_env_stress | 1.0.0 | environmental_index | analysis | experimental | 11856 | 2015–present | lag correlation with subsequent IPC change (bootstrap CI) |
+| model_d_env_stress | 1.1.0 | environmental_index | analysis | experimental | 11856 | 2015–present | lag correlation with subsequent IPC change (bootstrap CI) |
 | model_a_cls_baseline_persistence | 1.0.0 | food_security_classification | baseline | experimental | 832 | 2022-04 – 2026-02 | rolling origin |
 | model_a_cls_lightgbm_classifier | 1.0.0 | food_security_classification | candidate | experimental | 832 | 2022-04 – 2026-02 | rolling origin |
 | model_a_cls_logistic_full | 1.0.0 | food_security_classification | primary | experimental | 832 | 2022-04 – 2026-02 | rolling origin |
@@ -130,28 +130,53 @@
 
 ## Model D lag correlations
 
-| variable | lag_months | target | spearman_rho | ci95_low | ci95_high | p_value | n |
-|---|---|---|---|---|---|---|---|
-| rain_3m_pct | 1 | Δ Phase 3+ share | -0.0002 | -0.0817 | 0.0736 | 0.9962 | 736 |
-| rain_3m_pct | 3 | Δ Phase 3+ share | -0.0533 | -0.1309 | 0.0177 | 0.1483 | 736 |
-| rain_3m_pct | 6 | Δ Phase 3+ share | -0.1065 | -0.1716 | -0.0333 | 0.0038 | 736 |
-| rain_3m_pct | 9 | Δ Phase 3+ share | 0.2553 | 0.1823 | 0.3237 | 0.0000 | 736 |
-| rain_3m_pct | 12 | Δ Phase 3+ share | 0.0262 | -0.0473 | 0.0961 | 0.4774 | 736 |
-| rain_season_pct | 1 | Δ Phase 3+ share | 0.0009 | -0.0678 | 0.0715 | 0.9807 | 736 |
-| rain_season_pct | 3 | Δ Phase 3+ share | 0.0135 | -0.0593 | 0.0957 | 0.7150 | 736 |
-| rain_season_pct | 6 | Δ Phase 3+ share | 0.0189 | -0.0549 | 0.0879 | 0.6093 | 736 |
-| rain_season_pct | 9 | Δ Phase 3+ share | -0.1614 | -0.2413 | -0.0833 | 0.0004 | 483 |
-| rain_season_pct | 12 | Δ Phase 3+ share | -0.1675 | -0.2352 | -0.0950 | 0.0000 | 736 |
-| ndvi_pct | 1 | Δ Phase 3+ share | 0.0221 | -0.0572 | 0.1009 | 0.5491 | 736 |
-| ndvi_pct | 3 | Δ Phase 3+ share | -0.1620 | -0.2313 | -0.0933 | 0.0000 | 736 |
-| ndvi_pct | 6 | Δ Phase 3+ share | -0.0158 | -0.0908 | 0.0564 | 0.6681 | 736 |
-| ndvi_pct | 9 | Δ Phase 3+ share | 0.0553 | -0.0142 | 0.1221 | 0.1340 | 736 |
-| ndvi_pct | 12 | Δ Phase 3+ share | -0.1932 | -0.2633 | -0.1154 | 0.0000 | 736 |
-| ndvi_season_pct | 1 | Δ Phase 3+ share | -0.0677 | -0.1417 | 0.0013 | 0.0663 | 736 |
-| ndvi_season_pct | 3 | Δ Phase 3+ share | -0.0542 | -0.1268 | 0.0136 | 0.1419 | 736 |
-| ndvi_season_pct | 6 | Δ Phase 3+ share | 0.0333 | -0.0457 | 0.1021 | 0.3677 | 736 |
-| ndvi_season_pct | 9 | Δ Phase 3+ share | -0.1350 | -0.2347 | -0.0415 | 0.0029 | 483 |
-| ndvi_season_pct | 12 | Δ Phase 3+ share | -0.1701 | -0.2413 | -0.0960 | 0.0000 | 736 |
+| variable | mask | lag_months | target | spearman_rho | ci95_low | ci95_high | p_value | n |
+|---|---|---|---|---|---|---|---|---|
+| rain_3m_pct | all land | 1 | Δ Phase 3+ share | -0.0002 | -0.0817 | 0.0736 | 0.9962 | 736 |
+| rain_3m_pct | all land | 3 | Δ Phase 3+ share | -0.0533 | -0.1309 | 0.0177 | 0.1483 | 736 |
+| rain_3m_pct | all land | 6 | Δ Phase 3+ share | -0.1065 | -0.1716 | -0.0333 | 0.0038 | 736 |
+| rain_3m_pct | all land | 9 | Δ Phase 3+ share | 0.2553 | 0.1823 | 0.3237 | 0.0000 | 736 |
+| rain_3m_pct | all land | 12 | Δ Phase 3+ share | 0.0262 | -0.0473 | 0.0961 | 0.4774 | 736 |
+| rain_season_pct | all land | 1 | Δ Phase 3+ share | 0.0009 | -0.0678 | 0.0715 | 0.9807 | 736 |
+| rain_season_pct | all land | 3 | Δ Phase 3+ share | 0.0135 | -0.0593 | 0.0957 | 0.7150 | 736 |
+| rain_season_pct | all land | 6 | Δ Phase 3+ share | 0.0189 | -0.0549 | 0.0879 | 0.6093 | 736 |
+| rain_season_pct | all land | 9 | Δ Phase 3+ share | -0.1614 | -0.2413 | -0.0833 | 0.0004 | 483 |
+| rain_season_pct | all land | 12 | Δ Phase 3+ share | -0.1675 | -0.2352 | -0.0950 | 0.0000 | 736 |
+| ndvi_pct | all land | 1 | Δ Phase 3+ share | 0.0221 | -0.0572 | 0.1009 | 0.5491 | 736 |
+| ndvi_pct | all land | 3 | Δ Phase 3+ share | -0.1620 | -0.2313 | -0.0933 | 0.0000 | 736 |
+| ndvi_pct | all land | 6 | Δ Phase 3+ share | -0.0158 | -0.0908 | 0.0564 | 0.6681 | 736 |
+| ndvi_pct | all land | 9 | Δ Phase 3+ share | 0.0553 | -0.0142 | 0.1221 | 0.1340 | 736 |
+| ndvi_pct | all land | 12 | Δ Phase 3+ share | -0.1932 | -0.2633 | -0.1154 | 0.0000 | 736 |
+| ndvi_season_pct | all land | 1 | Δ Phase 3+ share | -0.0677 | -0.1417 | 0.0013 | 0.0663 | 736 |
+| ndvi_season_pct | all land | 3 | Δ Phase 3+ share | -0.0542 | -0.1268 | 0.0136 | 0.1419 | 736 |
+| ndvi_season_pct | all land | 6 | Δ Phase 3+ share | 0.0333 | -0.0457 | 0.1021 | 0.3677 | 736 |
+| ndvi_season_pct | all land | 9 | Δ Phase 3+ share | -0.1350 | -0.2347 | -0.0415 | 0.0029 | 483 |
+| ndvi_season_pct | all land | 12 | Δ Phase 3+ share | -0.1701 | -0.2413 | -0.0960 | 0.0000 | 736 |
+| fpar_crop_z | cropland | 1 | Δ Phase 3+ share | 0.0489 | -0.0203 | 0.1218 | 0.1609 | 822 |
+| fpar_crop_z | cropland | 3 | Δ Phase 3+ share | -0.0795 | -0.1460 | -0.0136 | 0.0227 | 822 |
+| fpar_crop_z | cropland | 6 | Δ Phase 3+ share | 0.1197 | 0.0536 | 0.1841 | 0.0006 | 822 |
+| fpar_crop_z | cropland | 9 | Δ Phase 3+ share | -0.0863 | -0.1500 | -0.0187 | 0.0133 | 822 |
+| fpar_crop_z | cropland | 12 | Δ Phase 3+ share | -0.2043 | -0.2694 | -0.1383 | 0.0000 | 822 |
+| fpar_crop_season_z | cropland | 1 | Δ Phase 3+ share | -0.1106 | -0.1742 | -0.0443 | 0.0015 | 822 |
+| fpar_crop_season_z | cropland | 3 | Δ Phase 3+ share | -0.0406 | -0.1047 | 0.0220 | 0.2452 | 822 |
+| fpar_crop_season_z | cropland | 6 | Δ Phase 3+ share | 0.0611 | -0.0057 | 0.1305 | 0.0798 | 822 |
+| fpar_crop_season_z | cropland | 9 | Δ Phase 3+ share | -0.1082 | -0.2057 | -0.0255 | 0.0116 | 544 |
+| fpar_crop_season_z | cropland | 12 | Δ Phase 3+ share | -0.1460 | -0.2151 | -0.0753 | 0.0000 | 822 |
+| fparc_crop_season_z | cropland | 1 | Δ Phase 3+ share | -0.0490 | -0.1163 | 0.0096 | 0.1602 | 822 |
+| fparc_crop_season_z | cropland | 3 | Δ Phase 3+ share | -0.1182 | -0.1796 | -0.0493 | 0.0007 | 822 |
+| fparc_crop_season_z | cropland | 6 | Δ Phase 3+ share | 0.0365 | -0.0382 | 0.1086 | 0.2965 | 822 |
+| fparc_crop_season_z | cropland | 9 | Δ Phase 3+ share | -0.0539 | -0.1202 | 0.0109 | 0.1227 | 822 |
+| fparc_crop_season_z | cropland | 12 | Δ Phase 3+ share | -0.1057 | -0.1761 | -0.0432 | 0.0024 | 822 |
+| spi3_crop | cropland | 1 | Δ Phase 3+ share | -0.2086 | -0.2830 | -0.1301 | 0.0000 | 674 |
+| spi3_crop | cropland | 3 | Δ Phase 3+ share | 0.0630 | -0.0116 | 0.1314 | 0.0937 | 708 |
+| spi3_crop | cropland | 6 | Δ Phase 3+ share | 0.3050 | 0.2353 | 0.3644 | 0.0000 | 721 |
+| spi3_crop | cropland | 9 | Δ Phase 3+ share | 0.2002 | 0.1268 | 0.2656 | 0.0000 | 810 |
+| spi3_crop | cropland | 12 | Δ Phase 3+ share | -0.0728 | -0.1484 | 0.0092 | 0.0683 | 628 |
+| cereal_prod_anom | state production | 1 | Δ Phase 3+ share | 0.0475 | -0.0274 | 0.1174 | 0.1710 | 832 |
+| cereal_prod_anom | state production | 3 | Δ Phase 3+ share | -0.0531 | -0.1208 | 0.0122 | 0.1262 | 832 |
+| cereal_prod_anom | state production | 6 | Δ Phase 3+ share | -0.1152 | -0.1746 | -0.0506 | 0.0009 | 824 |
+| cereal_prod_anom | state production | 9 | Δ Phase 3+ share | -0.1152 | -0.1809 | -0.0501 | 0.0009 | 824 |
+| cereal_prod_anom | state production | 12 | Δ Phase 3+ share | -0.0227 | -0.0815 | 0.0398 | 0.5152 | 824 |
 
 ## Model E interval calibration (80%; sequential conformal vs model intervals, same rows)
 

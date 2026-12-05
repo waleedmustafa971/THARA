@@ -14,7 +14,7 @@ status, and runs a set of **validated, explicitly uncertain** models (A–H) on 
 | Backend | Python 3.12, DuckDB (primary store), FastAPI `/api/v1`, optional PostGIS mirror |
 | Models | statsmodels, scikit-learn, LightGBM, exact Gibbs sampler (NumPy), HiGHS LP (SciPy) |
 | Frontend | React 19 + TypeScript + Vite, MapLibre GL (offline, no basemap tiles), ECharts; light & dark; English & Arabic (right-to-left) |
-| Tests | pytest (86 + 1 optional PostgreSQL test) · Playwright (50: 12 pages × 2 themes, 12 pages in Arabic, interactions) |
+| Tests | pytest (106 + 1 optional PostgreSQL test) · Playwright (54: 12 pages × 2 themes, 12 pages in Arabic, interactions) |
 
 ## Quick start
 
@@ -58,7 +58,7 @@ variables are set; see [.env.example](.env.example).
 backend/thara/
   config.py            settings (env vars only for credentials)
   registry/sources.py  source & dataset catalogue (licence, access, update policy)
-  ingest/              polite HTTP client + connectors (HDX/HAPI, WFP, IOM, FAO, WB, FEWS NET, optional IPC/ACLED/IMERG)
+  ingest/              polite HTTP client + connectors (HDX/HAPI, WFP, IOM, FAO, WB, FEWS NET, JRC ASAP, optional IPC/ACLED/IMERG)
   storage/             raw snapshots (immutable, SHA-256 manifests), DuckDB schema, PostGIS export
   normalize/           raw → unified observation schema with provenance & missingness
   features/            locality-month features, IPC targets, model panel

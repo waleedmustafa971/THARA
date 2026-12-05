@@ -63,6 +63,14 @@ export function scaleFor(layer: string, t: Tokens): Scale {
     case 'displacement':
       return binned([0.05, 0.2, 0.5, 1], t.seq, ['< 5%', '5–20%', '20–50%', '50–100%', '≥ 100%'],
         tr('IDPs as share of baseline population'), pct)
+    case 'crop_vegetation':
+      return binned([-1.5, -0.5, 0.5, 1.5], [t.divNeg[3], t.divNeg[1], t.divMid, t.divPos[1], t.divPos[3]],
+        [tr('< −1.5 (much less green)'), tr('−1.5 to −0.5'), tr('−0.5 to 0.5 (normal)'), tr('0.5 to 1.5'), tr('≥ 1.5 (much greener)')],
+        tr('Cropland vegetation, season FPAR anomaly (z)'), (v) => (num(v) === null ? tr('no cropland / no data') : (v as number).toFixed(2)))
+    case 'wasting_2018':
+      // WHO/UNICEF 2018 prevalence thresholds for wasting
+      return binned([2.5, 5, 10, 15], t.seq, [tr('< 2.5% (very low)'), tr('2.5–5% (low)'), tr('5–10% (medium)'), tr('10–15% (high)'), tr('≥ 15% (very high)')],
+        tr('Child wasting (WHZ < −2), 2018'), (v) => (num(v) === null ? tr('not surveyed / not matched') : `${(v as number).toFixed(1)}%`))
     case 'lisa_level':
     case 'lisa_change': {
       const lvl = layer === 'lisa_level'

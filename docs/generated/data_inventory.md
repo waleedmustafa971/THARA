@@ -1,4 +1,4 @@
-# Data inventory (generated 2026-12-04T17:46:51+00:00)
+# Data inventory (generated 2026-12-05T05:58:56+00:00)
 
 ## Sources
 
@@ -14,6 +14,8 @@
 | worldbank | World Bank | World Development Indicators | https://data.worldbank.org/country/sudan | open | WDI API v2. |
 | chc | Climate Hazards Center, UCSB | CHIRPS precipitation | https://www.chc.ucsb.edu/data/chirps | open | Raw rasters; WFP admin2 aggregates used by default. |
 | nasa | NASA Earthdata | GPM IMERG / MODIS | https://www.earthdata.nasa.gov/ | credentials | Requires Earthdata Login token. |
+| jrc | European Commission Joint Research Centre | ASAP – Anomaly hotSpots of Agricultural Production | https://agricultural-production-hotspots.ec.europa.eu/ | open | Crop- and rangeland-masked 10-day indicator statistics per GAUL2 unit; © European Union, reuse authorised with attribution (Commission Decision 2011/833/EU). |
+| unicef | UNICEF Sudan / Nutrition Cluster | Child nutrition estimates and surveys | https://www.unicef.org/sudan/ | open | Locality-level malnutrition data published on HDX. |
 | copernicus | Copernicus Data Space | Sentinel / land products | https://dataspace.copernicus.eu/ | credentials | Requires account; connector not enabled. |
 
 ## Datasets
@@ -26,10 +28,12 @@
 | faostat_bulk_qcl | fao | open | True | CC BY-IGO | success | 20261204T054551Z | 2012-01-01 00:00:00 | 2024-01-01 00:00:00 | 3467 | 180 |
 | faostat_fs_sdn | fao | open | True | CC BY-IGO | success | 20261204T054210Z | 2000-01-01 00:00:00 | 2025-01-01 00:00:00 | 863 | 180 |
 | faostat_qcl_sdn | fao | open | True | CC BY-IGO | success | 20261204T054202Z | 1961-01-01 00:00:00 | 2011-01-01 00:00:00 | 13759 | 180 |
+| fewsnet_crop_production_sdn | fewsnet | open | True | CC BY (FEWS NET) | success | 20261205T053742Z | 1975-10-31 00:00:00 | 2026-03-31 00:00:00 | 18456 | 90 |
 | fewsnet_ipc_sdn | fewsnet | open | True | CC BY | success | 20261204T054002Z | 2018-12-01 00:00:00 | 2026-10-01 00:00:00 | 9157 | 30 |
 | iom_dtm_sdn | iom | open | True | IOM terms (attribution) | success | 20261204T054048Z | 2010-06-30 00:00:00 | 2026-10-31 00:00:00 | 68169 | 30 |
 | ipc_api | ipc | credentials | False | IPC terms |  |  |  |  |  | 14 |
 | ipc_sdn | ipc | open | True | CC0 | success | 20261204T053946Z | 2021-04-01 00:00:00 | 2026-10-01 00:00:00 | 60123 | 14 |
+| asap_cropland_sdn | jrc | open | True | © European Union (JRC), reuse with attribution (Decision 2011/833/EU) | success | 20261205T050946Z | 1989-01-01 00:00:00 | 2026-11-01 00:00:00 | 385232 | 10 |
 | nasa_imerg | nasa | credentials | False | NASA open data |  |  |  |  |  | 30 |
 | cod_ab_sdn | ocha | open | True | CC BY-IGO | success | 20261204T053917Z |  |  |  | 90 |
 | cod_ps_sdn | ocha | open | True | CC BY | success | 20261204T053922Z | 2024-07-01 00:00:00 | 2025-07-01 00:00:00 | 414 | 180 |
@@ -39,10 +43,12 @@
 | hapi_national_risk | ocha | open | True | INFORM | success | 20261204T054154Z | 2025-01-01 00:00:00 | 2025-01-01 00:00:00 | 5 | 180 |
 | hapi_poverty | ocha | open | True | OPHI | success | 20261204T054158Z | 2010-01-01 00:00:00 | 2014-01-01 00:00:00 | 100 | 365 |
 | hapi_refugees | ocha | open | True | CC BY-IGO (UNHCR) | success | 20261204T054101Z | 2001-01-01 00:00:00 | 2025-01-01 00:00:00 | 132 | 90 |
+| s3m_ii_sdn_2018 | unicef | open | True | CC0 | success | 20261205T053753Z | 2018-01-01 00:00:00 | 2018-01-01 00:00:00 | 1632 | 3650 |
+| unicef_gam_caseload_sdn | unicef | open | True | CC BY | success | 20261205T053746Z | 2022-01-01 00:00:00 | 2025-01-01 00:00:00 | 1131 | 180 |
 | wfp_food_prices_sdn | wfp | open | True | CC BY-IGO | success | 20261204T054012Z | 2001-01-01 00:00:00 | 2026-10-01 00:00:00 | 46934 | 30 |
 | wfp_ndvi_sdn | wfp | open | True | CC BY | success | 20261204T054037Z | 2002-07-01 00:00:00 | 2026-11-01 00:00:00 | 160857 | 10 |
 | wfp_rainfall_sdn | wfp | open | True | CC BY | success | 20261204T054021Z | 1981-01-01 00:00:00 | 2026-11-01 00:00:00 | 603900 | 10 |
-| wb_wdi_sdn | worldbank | open | True | CC BY 4.0 | success | 20261204T054214Z | 1960-01-01 00:00:00 | 2025-01-01 00:00:00 | 449 | 90 |
+| wb_wdi_sdn | worldbank | open | True | CC BY 4.0 | success | 20261205T053757Z | 1960-01-01 00:00:00 | 2025-01-01 00:00:00 | 644 | 90 |
 
 ## Not run (disabled / credentials required)
 
@@ -50,18 +56,20 @@
 |---|---|---|---|
 | chirps_monthly_africa | open | False | Large files; optional raster path. |
 | ipc_api | credentials | False | Requires IPC_API_KEY. |
-| acled_events | credentials | False | Requires registration (ACLED_EMAIL, ACLED_API_KEY). Event points are aggregated to admin2-month before storage; coordinates are never exposed by the API. |
+| acled_events | credentials | False | Requires a myACLED account (ACLED_EMAIL, ACLED_PASSWORD; OAuth). Event points are aggregated to admin2-month before storage; coordinates are never exposed by the API. |
 | nasa_imerg | credentials | False | Requires EARTHDATA_TOKEN. CHIRPS-based WFP aggregates are used by default. |
 
 ## Ingestion runs
 
 | dataset_id | status | n |
 |---|---|---|
+| asap_cropland_sdn | success | 1 |
 | cod_ab_sdn | success | 1 |
 | cod_ps_sdn | success | 1 |
 | faostat_bulk_qcl | success | 1 |
 | faostat_fs_sdn | success | 1 |
 | faostat_qcl_sdn | success | 1 |
+| fewsnet_crop_production_sdn | success | 1 |
 | fewsnet_ipc_sdn | success | 1 |
 | hapi_conflict_events | success | 1 |
 | hapi_food_security | success | 1 |
@@ -72,7 +80,9 @@
 | hapi_refugees | success | 1 |
 | iom_dtm_sdn | success | 1 |
 | ipc_sdn | success | 1 |
-| wb_wdi_sdn | success | 1 |
+| s3m_ii_sdn_2018 | success | 1 |
+| unicef_gam_caseload_sdn | success | 1 |
+| wb_wdi_sdn | success | 2 |
 | wfp_food_prices_sdn | success | 1 |
 | wfp_ndvi_sdn | success | 1 |
 | wfp_rainfall_sdn | success | 1 |
@@ -108,28 +118,48 @@
 | faostat_qcl_sdn | 20261204T054202Z | sdn_faostat_crops_livestock_products.csv | 1825415 | 99bca23369f35411… | https://data.humdata.org/dataset/3a754c3b-3ba7-4010-9b6f-89ae71f80a65/resource/e6927577-f24a-4316-9845-531aacc9f8e9/download/sdn_faostat_crops_livestock_products.csv |
 | faostat_fs_sdn | 20261204T054210Z | sdn_faostat_food_security_indicators.csv | 147767 | 6bade54e738897a5… | https://data.humdata.org/dataset/36e202a0-fb14-40b4-807a-bb8e896e31d3/resource/ed2bb870-a8d0-4516-b805-9c4766556462/download/sdn_faostat_food_security_indicators.csv |
 | faostat_bulk_qcl | 20261204T054551Z | Production_Crops_Livestock_E_Africa.zip | 4319333 | 4d8e2e50fbae5458… | https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_Africa.zip |
-| wb_wdi_sdn | 20261204T054214Z | wdi_FP.CPI.TOTL.ZG.json | 14900 | f9db407b4128aaf4… | https://api.worldbank.org/v2/country/SDN/indicator/FP.CPI.TOTL.ZG |
-| wb_wdi_sdn | 20261204T054214Z | wdi_PA.NUS.FCRF.json | 15565 | 8a8e4cfe51c6f8b6… | https://api.worldbank.org/v2/country/SDN/indicator/PA.NUS.FCRF |
-| wb_wdi_sdn | 20261204T054214Z | wdi_SP.POP.TOTL.json | 12890 | bb04f7bd742b53a8… | https://api.worldbank.org/v2/country/SDN/indicator/SP.POP.TOTL |
-| wb_wdi_sdn | 20261204T054214Z | wdi_NY.GDP.PCAP.CD.json | 14328 | 87f101bc2f14b8bb… | https://api.worldbank.org/v2/country/SDN/indicator/NY.GDP.PCAP.CD |
-| wb_wdi_sdn | 20261204T054214Z | wdi_SI.POV.DDAY.json | 15932 | cc67e2586af6d43c… | https://api.worldbank.org/v2/country/SDN/indicator/SI.POV.DDAY |
-| wb_wdi_sdn | 20261204T054214Z | wdi_SN.ITK.DEFC.ZS.json | 14872 | a16bbde8ea96482a… | https://api.worldbank.org/v2/country/SDN/indicator/SN.ITK.DEFC.ZS |
-| wb_wdi_sdn | 20261204T054214Z | wdi_AG.PRD.CREL.MT.json | 13964 | eaa87112cc2ccdbe… | https://api.worldbank.org/v2/country/SDN/indicator/AG.PRD.CREL.MT |
-| wb_wdi_sdn | 20261204T054214Z | wdi_AG.YLD.CREL.KG.json | 13672 | b0c8ed7784cc02f7… | https://api.worldbank.org/v2/country/SDN/indicator/AG.YLD.CREL.KG |
-| wb_wdi_sdn | 20261204T054214Z | wdi_SH.STA.WAST.ZS.json | 15932 | 555423c05d2419ab… | https://api.worldbank.org/v2/country/SDN/indicator/SH.STA.WAST.ZS |
-| wb_wdi_sdn | 20261204T054214Z | wdi_SH.STA.STNT.ZS.json | 15800 | f6e7d5f1b0420ead… | https://api.worldbank.org/v2/country/SDN/indicator/SH.STA.STNT.ZS |
-| wb_wdi_sdn | 20261204T054214Z | wdi_TM.VAL.FOOD.ZS.UN.json | 15025 | 75ca9721d4d65cf0… | https://api.worldbank.org/v2/country/SDN/indicator/TM.VAL.FOOD.ZS.UN |
+| asap_cropland_sdn | 20261205T050946Z | asap_l2_fpar_z_crop.csv | 12845239 | 1cb5be7d597822eb… | https://agricultural-production-hotspots.ec.europa.eu/export/rum/export.php |
+| asap_cropland_sdn | 20261205T050946Z | asap_l2_fparc_z_crop_season.csv | 13447199 | eead46da9e4526c2… | https://agricultural-production-hotspots.ec.europa.eu/export/rum/export.php |
+| asap_cropland_sdn | 20261205T050946Z | asap_l2_fpar_z_rangeland.csv | 14154079 | 27ce55078f76f3f0… | https://agricultural-production-hotspots.ec.europa.eu/export/rum/export.php |
+| asap_cropland_sdn | 20261205T050946Z | asap_l2_spi3_crop.csv | 17043507 | d8b707ccd68c0a2c… | https://agricultural-production-hotspots.ec.europa.eu/export/rum/export.php |
+| asap_cropland_sdn | 20261205T050946Z | asap_l2_rain_crop.csv | 18072493 | a66d92285ae11a3a… | https://agricultural-production-hotspots.ec.europa.eu/export/rum/export.php |
+| asap_cropland_sdn | 20261205T050946Z | asap_l2_wsi_z_crop_season.csv | 21316406 | 9eb667b9dd0f40db… | https://agricultural-production-hotspots.ec.europa.eu/export/rum/export.php |
+| asap_cropland_sdn | 20261205T050946Z | gaul2_asap_v06.zip | 44177912 | dfa6e626c4900f1d… | https://agricultural-production-hotspots.ec.europa.eu/files/gaul2_asap_v06.zip |
+| fewsnet_crop_production_sdn | 20261205T053742Z | fewsnet_crop_production_sd.csv | 19452434 | 2b44b3c7df1cebe7… | https://fdw.fews.net/api/cropproductionindicatorvalue/ |
+| unicef_gam_caseload_sdn | 20261205T053746Z | sdn-2025-u5-gam.xlsx | 30309 | 92db7bcbd2d42633… | https://data.humdata.org/dataset/fd46faee-8859-4268-a7e5-8f40ea815f96/resource/1ddc5781-87a5-4241-b78b-06e1052a2a3f/download/sdn-2025-u5-gam.xlsx |
+| unicef_gam_caseload_sdn | 20261205T053746Z | sdn-2022-u5-gam.xlsx | 30516 | 38fd917e24ea1ea5… | https://data.humdata.org/dataset/fd46faee-8859-4268-a7e5-8f40ea815f96/resource/505faef6-df32-415b-bb87-18504e82950e/download/sdn-2022-u5-gam.xlsx |
+| s3m_ii_sdn_2018 | 20261205T053753Z | s3m-ii-results_v1.xlsx | 1199708 | 9621b12bce967383… | https://data.humdata.org/dataset/4638b2c6-1b60-4efd-a2c0-38b9501fea9e/resource/4e517fd7-ead5-4538-ae56-cd2078d37606/download/s3m-ii-results_v1.xlsx |
+| wb_wdi_sdn | 20261205T053757Z | wdi_FP.CPI.TOTL.ZG.json | 14900 | f9db407b4128aaf4… | https://api.worldbank.org/v2/country/SDN/indicator/FP.CPI.TOTL.ZG |
+| wb_wdi_sdn | 20261205T053757Z | wdi_PA.NUS.FCRF.json | 15565 | 8a8e4cfe51c6f8b6… | https://api.worldbank.org/v2/country/SDN/indicator/PA.NUS.FCRF |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SP.POP.TOTL.json | 12890 | bb04f7bd742b53a8… | https://api.worldbank.org/v2/country/SDN/indicator/SP.POP.TOTL |
+| wb_wdi_sdn | 20261205T053757Z | wdi_NY.GDP.PCAP.CD.json | 14328 | 87f101bc2f14b8bb… | https://api.worldbank.org/v2/country/SDN/indicator/NY.GDP.PCAP.CD |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SI.POV.DDAY.json | 15932 | cc67e2586af6d43c… | https://api.worldbank.org/v2/country/SDN/indicator/SI.POV.DDAY |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SN.ITK.DEFC.ZS.json | 14872 | a16bbde8ea96482a… | https://api.worldbank.org/v2/country/SDN/indicator/SN.ITK.DEFC.ZS |
+| wb_wdi_sdn | 20261205T053757Z | wdi_AG.PRD.CREL.MT.json | 13964 | eaa87112cc2ccdbe… | https://api.worldbank.org/v2/country/SDN/indicator/AG.PRD.CREL.MT |
+| wb_wdi_sdn | 20261205T053757Z | wdi_AG.YLD.CREL.KG.json | 13672 | b0c8ed7784cc02f7… | https://api.worldbank.org/v2/country/SDN/indicator/AG.YLD.CREL.KG |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SH.STA.WAST.ZS.json | 15932 | 555423c05d2419ab… | https://api.worldbank.org/v2/country/SDN/indicator/SH.STA.WAST.ZS |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SH.STA.STNT.ZS.json | 15800 | f6e7d5f1b0420ead… | https://api.worldbank.org/v2/country/SDN/indicator/SH.STA.STNT.ZS |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SH.DYN.MORT.json | 14634 | d5744d9da5ef82ad… | https://api.worldbank.org/v2/country/SDN/indicator/SH.DYN.MORT |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SP.DYN.IMRT.IN.json | 14734 | 5fa8367a915de828… | https://api.worldbank.org/v2/country/SDN/indicator/SP.DYN.IMRT.IN |
+| wb_wdi_sdn | 20261205T053757Z | wdi_SP.DYN.CDRT.IN.json | 14187 | fa757ffa9d08eec6… | https://api.worldbank.org/v2/country/SDN/indicator/SP.DYN.CDRT.IN |
+| wb_wdi_sdn | 20261205T053757Z | wdi_TM.VAL.FOOD.ZS.UN.json | 15025 | 75ca9721d4d65cf0… | https://api.worldbank.org/v2/country/SDN/indicator/TM.VAL.FOOD.ZS.UN |
 
 ## Observations by nature and missingness
 
 | dataset_id | data_nature | missingness_status | n |
 |---|---|---|---|
+| asap_cropland_sdn | derived | observed | 378 |
+| asap_cropland_sdn | satellite_estimate | observed | 365951 |
+| asap_cropland_sdn | satellite_estimate | partial_period | 18903 |
 | cod_ps_sdn | estimate | observed | 414 |
 | faostat_bulk_qcl | observed | observed | 3467 |
 | faostat_fs_sdn | estimate | missing_in_source | 390 |
 | faostat_fs_sdn | estimate | observed | 473 |
 | faostat_qcl_sdn | observed | missing_in_source | 435 |
 | faostat_qcl_sdn | observed | observed | 13324 |
+| fewsnet_crop_production_sdn | estimate | missing_in_source | 4651 |
+| fewsnet_crop_production_sdn | estimate | not_collected | 809 |
+| fewsnet_crop_production_sdn | estimate | observed | 12996 |
 | fewsnet_ipc_sdn | ipc_compatible_assessment | observed | 8377 |
 | fewsnet_ipc_sdn | ipc_compatible_projection | observed | 780 |
 | hapi_conflict_events | observed | missing_in_source | 67851 |
@@ -145,7 +175,9 @@
 | ipc_sdn | official_assessment | observed | 16250 |
 | ipc_sdn | official_projection | not_analysed | 4269 |
 | ipc_sdn | official_projection | observed | 35204 |
-| wb_wdi_sdn | observed | observed | 449 |
+| s3m_ii_sdn_2018 | observed | observed | 1632 |
+| unicef_gam_caseload_sdn | planning_figure | observed | 1131 |
+| wb_wdi_sdn | observed | observed | 644 |
 | wfp_food_prices_sdn | observed | observed | 46934 |
 | wfp_ndvi_sdn | derived | observed | 106872 |
 | wfp_ndvi_sdn | derived | partial_period | 366 |

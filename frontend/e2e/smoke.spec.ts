@@ -103,3 +103,31 @@ test('markets page shows reporting gaps and the composition-adjusted index', asy
   await expect(page.getByText(/Composition-adjusted/).first()).toBeVisible()
   await expect(page.getByText('Local conflict during gaps')).toBeVisible()
 })
+
+test('agriculture page shows cropland layer, state production and the crop-mask comparison', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.goto('/agriculture')
+  await expect(page.getByText('State production of sorghum and millet')).toBeVisible()
+  await expect(page.getByText('Does the crop mask help? (Model D)')).toBeVisible()
+  await expect(page.getByText('no detectable difference').first()).toBeVisible()
+  await page.getByRole('radio', { name: 'Cropland vegetation' }).click()
+  await expect(page.getByText('Cropland vegetation, season FPAR anomaly (z)')).toBeVisible()
+  await expect(page.locator('.map-wrap').first()).toHaveAttribute('data-map-ready', '1')
+  expect(errors, errors.join('\n')).toEqual([])
+})
+
+test('2018 wasting layer is labelled as a pre-war baseline', async ({ page }) => {
+  await page.goto('/map')
+  await page.getByLabel('Map layer').selectOption('wasting_2018')
+  await expect(page.getByText(/Measured in 2018, before the April 2023 war/)).toBeVisible()
+  await expect(page.getByText('≥ 15% (very high)')).toBeVisible()
+})
+
+test('region panel shows child nutrition with its caveats', async ({ page }) => {
+  await page.goto('/famine-risk')
+  await expect(page.locator('table.data[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 })
+  await expect(page.locator('table.data tbody tr').first()).not.toHaveText(/No rows|Loading/)
+  await page.locator('table.data tbody tr').first().click()
+  await expect(page.getByText('Child nutrition')).toBeVisible()
+  await expect(page.getByText(/planning caseloads \(estimates, not survey results/)).toBeVisible()
+})

@@ -97,6 +97,19 @@ def get_json(url: str, params: dict | None = None, headers: dict | None = None, 
 
 
 @retry(**_RETRY)
+def post_form_json(url: str, data: dict, headers: dict | None = None, timeout: float | None = None):
+    """POST a form (e.g. an OAuth token request) and return JSON. The body is never logged, and error
+    messages carry only the status code and the redacted URL, never the submitted credentials."""
+    _throttle.wait(url)
+    with client(headers, timeout) as c:
+        r = c.post(url, data=data)
+        if r.status_code in (429, 500, 502, 503, 504, 520, 521, 522, 524):
+            raise RetryableHTTPError(f"{r.status_code} for {redact_url(url)}")
+        _raise_for_status(r)
+        return r.json()
+
+
+@retry(**_RETRY)
 def download(url: str, dest: Path, params: dict | None = None, headers: dict | None = None,
              timeout: float | None = None) -> dict:
     """Stream ``url`` to ``dest``. Returns integrity metadata (sha256, bytes, headers)."""

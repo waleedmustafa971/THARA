@@ -34,7 +34,8 @@ class Settings:
     # Optional credentials (never required for the open pipeline).
     ipc_api_key: str | None = field(default_factory=lambda: os.getenv("IPC_API_KEY"))
     acled_email: str | None = field(default_factory=lambda: os.getenv("ACLED_EMAIL"))
-    acled_key: str | None = field(default_factory=lambda: os.getenv("ACLED_API_KEY"))
+    # ACLED retired access keys in 2025; the API now issues OAuth tokens for the myACLED email + password.
+    acled_password: str | None = field(default_factory=lambda: os.getenv("ACLED_PASSWORD"))
     hapi_app_identifier: str | None = field(default_factory=lambda: os.getenv("HDX_HAPI_APP_IDENTIFIER"))
     earthdata_token: str | None = field(default_factory=lambda: os.getenv("EARTHDATA_TOKEN"))
 

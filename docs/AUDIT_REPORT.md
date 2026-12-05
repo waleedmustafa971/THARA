@@ -69,7 +69,7 @@ because the IOM DTM file is primary.
 | Dataset | Requirement |
 |---|---|
 | `ipc_api` | `IPC_API_KEY` (on request from IPC) |
-| `acled_events` | ACLED registration + EULA (`ACLED_EMAIL`, `ACLED_API_KEY`) |
+| `acled_events` | myACLED account + terms (`ACLED_EMAIL`, `ACLED_PASSWORD`; OAuth since 2025) |
 | `nasa_imerg` | NASA Earthdata token (`EARTHDATA_TOKEN`) |
 
 **Disabled by choice:** `chirps_monthly_africa` (large rasters, superseded by WFP aggregates).
@@ -139,8 +139,9 @@ Updated after the second pass (§8). Items marked *(addressed)* were changed in 
 
 * **Data volume.** Six IPC rounds cannot identify seasonality or the temporal effect of drivers; covariate
   effects are learned mostly across space. All models are `experimental`.
-* **No nutrition, mortality or household consumption data.** THARA therefore cannot speak to famine
-  classification at all, by design and by data.
+* **No current nutrition survey, no subnational mortality, no household consumption data.** Only a 2018 pre-war
+  survey baseline, planning caseloads and national modelled mortality rates are held (§10). THARA therefore cannot
+  speak to famine classification at all, by design and by data.
 * **Weak driver evidence**, now weaker. With spatial shocks modelled, only conflict and the neighbour gap have
   intervals that exclude zero; rainfall, drought, prices and displacement do not. A price or rainfall scenario
   therefore has an interval that includes no effect, and the UI shows this.
@@ -160,9 +161,8 @@ Updated after the second pass (§8). Items marked *(addressed)* were changed in 
   executed (§8).
 * **Scheduler** *(addressed)*. Daily schedule, lock, retry and status are implemented; it is still a single process,
   not a distributed job system.
-* **Not implemented:**
-  * crop masks for satellite indices (no crop-mask dataset is ingested);
-  * subnational crop production (no openly licensed subnational series was found among the ingested sources).
+* **Crop masks and subnational production** *(addressed, §10)*: JRC ASAP crop-masked statistics; FEWS NET state
+  production. Production remains state-level only, and the crop mask is static.
 * **Model selection optimism.** Model B v1.1 and the conformal price intervals were chosen on the same validation
   folds on which they are reported. No untouched hold-out round exists yet; the next IPC round is the first true test.
 * **Signed URLs in manifests** *(addressed)*. AWS access-key IDs are now redacted too (16 manifests; logged). No
@@ -171,9 +171,9 @@ Updated after the second pass (§8). Items marked *(addressed)* were changed in 
 ## 7. How to verify
 
 ```bash
-cd backend && python -m pytest                      # 86 passed, 1 skipped (PostgreSQL test needs pgserver)
+cd backend && python -m pytest                      # 106 passed, 1 skipped (PostgreSQL test needs pgserver)
 python -m thara.reports                             # regenerates docs/generated/*
-cd ../frontend && npx playwright test               # 50 passed (API on :8000, Vite on :5173)
+cd ../frontend && npx playwright test               # 54 passed (API on :8000, Vite on :5173)
 ```
 
 ## 8. Second pass: work on the limitations (2026-12-04)
@@ -221,3 +221,41 @@ mortality data (unavailable openly).
 * **Not done.** The Arabic text has not been reviewed by a native Sudanese Arabic speaker or an IPC practitioner;
   it should be before the interface is shown to Arabic-speaking users. Generated reports (`docs/generated/`) and
   API error messages remain English only.
+
+## 10. Data gaps: crop masks, subnational production, nutrition, mortality (2026-12-05)
+
+Four new open datasets (27 datasets in all; no login needed for any of them):
+
+| Gap | Source | What THARA now holds | What remains missing |
+|---|---|---|---|
+| Crop masks | JRC ASAP (`asap_cropland_sdn`) | Dekadal FPAR z-scores, rainfall, SPI-3 and water-satisfaction averaged **over cropland** (and FPAR over rangeland), 2000–Nov 2026; cropland-weighted to 187 localities (2 have no cropland in the mask). 187/189 localities lie ≥ 80% inside one ASAP unit. Map layer *Cropland vegetation*. | The mask is static (2023). No raster processing in THARA. |
+| Subnational production | FEWS NET Data Warehouse (`fewsnet_crop_production_sdn`; Ministry of Agriculture / FAO CFSAM) | Area, production and yield by crop and season, 18 states, 2013–2025 on current p-codes; 11,636 older rows kept under their historical state names. Sorghum + millet anomaly vs. the previous 5 years: in the latest season, 2025, the median state is 43% below its 5-year mean. | Locality-level production does not exist openly. |
+| Nutrition | S3M II 2018 (`s3m_ii_sdn_2018`, measured, 95% intervals); Nutrition Cluster caseloads (`unicef_gam_caseload_sdn`, 2022 and 2025) | Wasting, severe wasting, MUAC, oedema, stunting, underweight for 185 localities and 18 states (all 180 survey localities matched; 39 through a documented manual crosswalk). Locality wasting ranges 3.0–45.3%, median 11.8%. U5 GAM caseloads: 3.03 M (2022), 3.21 M (2025). Map layer *Child wasting, 2018*; nutrition card in the locality panel. | No survey after the April 2023 war is openly available. IPC acute-malnutrition analyses need the IPC API key. |
+| Mortality | World Bank WDI (UN IGME / UN WPP) | National under-5 (61.6 per 1,000), infant (42.9) and crude death (6.3 per 1,000) rates, to 2024. All are modelled estimates. | **No open subnational mortality data exist.** THARA makes no mortality estimates. |
+
+**Effect on the models.**
+* Features: version 1.1.0 adds 8 columns. The 25 original columns are numerically identical over all
+  27,027 locality-months.
+* Models A, B and E were not retrained, because no new IPC round arrived and model inputs are listed by domain. Their
+  evaluations (1,098 rows) and predictions (1,129) are identical to the previous run; so are Models C and F.
+* Model D v1.1.0 adds 25 lag correlations and a same-rows crop-mask comparison. The mask makes no detectable
+  difference for vegetation. For rainfall the result is mixed: cropland is stronger at lags 1 and 6 and weaker at
+  lag 9. Details are in [models/model_d_environment.md](models/model_d_environment.md).
+
+**Credentials.** ACLED retired access keys in 2025. The connector now uses OAuth: `ACLED_EMAIL` + `ACLED_PASSWORD`
+are exchanged for a token held in memory. Sign-up links for IPC, ACLED and NASA Earthdata are given in
+[DATA.md](DATA.md#credentials) and `.env.example`.
+
+**Tests.** 20 new backend tests:
+* 9 unit tests;
+* 6 data-integrity tests (caseloads labelled as planning figures, S3M estimates inside their intervals, only
+  current boundary sets carry p-codes, unreported crop statistics stay missing, cropland variables are labelled
+  satellite estimates, the production feature is never used before publication);
+* 5 API tests.
+
+There are also 4 new browser tests, including one in Arabic.
+
+**Fixed along the way.** The Famine-risk and Methodology pages said "THARA has no nutrition or mortality data".
+They now say what is and is not held.
+
+**Not verified.** The new Arabic strings (74) have not been reviewed by a native speaker.

@@ -74,6 +74,12 @@ SOURCES: list[Source] = [
            "https://www.chc.ucsb.edu/data/chirps", "open", "Raw rasters; WFP admin2 aggregates used by default."),
     Source("nasa", "NASA Earthdata", "GPM IMERG / MODIS",
            "https://www.earthdata.nasa.gov/", "credentials", "Requires Earthdata Login token."),
+    Source("jrc", "European Commission Joint Research Centre", "ASAP – Anomaly hotSpots of Agricultural Production",
+           "https://agricultural-production-hotspots.ec.europa.eu/", "open",
+           "Crop- and rangeland-masked 10-day indicator statistics per GAUL2 unit; © European Union, reuse "
+           "authorised with attribution (Commission Decision 2011/833/EU)."),
+    Source("unicef", "UNICEF Sudan / Nutrition Cluster", "Child nutrition estimates and surveys",
+           "https://www.unicef.org/sudan/", "open", "Locality-level malnutrition data published on HDX."),
     Source("copernicus", "Copernicus Data Space", "Sentinel / land products",
            "https://dataspace.copernicus.eu/", "credentials", "Requires account; connector not enabled."),
 ]
@@ -225,6 +231,65 @@ DATASETS: list[DatasetSpec] = [
         "https://bulks-faostat.fao.org/production/", "CC BY-IGO", "national", "annual",
         ["production", "area harvested", "yield"], "t, ha, kg/ha", "FAOSTAT bulk download.",
         "Primary source for post-2011 Sudan (area code 276); HDX mirror ends at 2011.", 180, tags=["agriculture"]),
+    # ---------------- Agriculture: cropland-masked vegetation & weather (JRC ASAP) ----------------
+    DatasetSpec(
+        "asap_cropland_sdn", "jrc", "JRC ASAP crop- and rangeland-masked indicators for Sudan (GAUL2)", "asap",
+        {"asap0_id": 165, "boundaries": "gaul2_asap_v06.zip", "variables": [
+            {"slug": "fpar_z_crop", "variable_id": 220, "class_id": 1, "classesset_id": 2, "sensor_id": 3},
+            {"slug": "fparc_z_crop_season", "variable_id": 240, "class_id": 1, "classesset_id": 1, "sensor_id": 3},
+            {"slug": "fpar_z_rangeland", "variable_id": 220, "class_id": 2, "classesset_id": 2, "sensor_id": 3},
+            {"slug": "spi3_crop", "variable_id": 40, "class_id": 1, "classesset_id": 2, "sensor_id": 4},
+            {"slug": "rain_crop", "variable_id": 10, "class_id": 1, "classesset_id": 2, "sensor_id": 4},
+            {"slug": "wsi_z_crop_season", "variable_id": 160, "class_id": 1, "classesset_id": 1, "sensor_id": 5}]},
+        "https://agricultural-production-hotspots.ec.europa.eu/download.php",
+        "© European Union (JRC), reuse with attribution (Decision 2011/833/EU)",
+        "ASAP GAUL2 units (≈ COD localities; mapped by area overlap)", "dekadal (10-day)",
+        ["FPAR z-score over cropland", "cumulative-season FPAR z-score over cropland", "FPAR z-score over rangeland",
+         "SPI-3 over cropland", "rainfall over cropland", "water satisfaction index z-score (crops)",
+         "cropland and rangeland area per unit"], "z-score / mm / index",
+        "JRC ASAP: MODIS/VIIRS FPAR, CHIRPS/ECMWF rainfall and a crop water-balance model, averaged over the "
+        "ASAP v04 crop mask (area fraction, ~500 m) or rangeland mask within each unit.",
+        "The crop mask is static (v04, 2023) and does not track war-time abandonment or expansion of fields. "
+        "Units with no cropland in the mask have no crop statistics. z-scores are relative to each unit's own "
+        "history, so they describe vegetation conditions, not food security.", 10,
+        tags=["agriculture", "environment"]),
+    # ---------------- Agriculture: subnational crop production (FEWS NET Data Warehouse) ----------------
+    DatasetSpec(
+        "fewsnet_crop_production_sdn", "fewsnet", "Sudan crop production statistics by state (FEWS NET FDW)",
+        "fewsnet_crop", {"country_code": "SD"},
+        "https://fdw.fews.net/api/cropproductionindicatorvalue/?country_code=SD&format=csv", "CC BY (FEWS NET)",
+        "state (ADM1), by production system (traditional rainfed, mechanized rainfed, irrigated)",
+        "annual, by season (main, winter)",
+        ["area planted", "area harvested", "quantity produced", "yield"], "ha, t, t/ha",
+        "Federal Ministry of Agriculture and Forestry final production estimates and FAO Crop and Food Supply "
+        "Assessment Mission (CFSAM) figures, compiled by FEWS NET.",
+        "State boundaries changed in 1994, 2005, 2012 and 2013: only seasons reported on the current 18-state "
+        "boundary sets (FEWS NET FNID sets SD2013, SD2014, SD2020) are mapped to current p-codes; earlier rows are "
+        "kept with their historical unit names. Pre-2011 rows include South Sudan. War-time estimates rely on "
+        "limited field access.", 90, tags=["agriculture"]),
+    # ---------------- Nutrition ----------------
+    DatasetSpec(
+        "unicef_gam_caseload_sdn", "unicef", "Sudan under-5 acute malnutrition (GAM/SAM/MAM) caseloads by locality",
+        "hdx", {"package": "gam-mam-and-sam-based-on-muac-measurements", "resources": [r"U5[\s_-]*GAM\.xlsx"]},
+        _HDX + "gam-mam-and-sam-based-on-muac-measurements", "CC BY", "ADM2 (locality p-codes)", "annual (2022, 2025)",
+        ["children under 5 with global, severe and moderate acute malnutrition"], "children",
+        "Nutrition Cluster / UNICEF caseload estimates (prevalence × population, including MUAC screening "
+        "results), used for humanitarian planning.",
+        "Planning estimates, not survey prevalence. Caseloads depend on the population figures and the incidence "
+        "factor used, so they are not comparable across years without the underlying method and must not be "
+        "divided by another population source to obtain a rate.", 180, tags=["nutrition", "humanitarian"]),
+    DatasetSpec(
+        "s3m_ii_sdn_2018", "unicef", "Sudan S3M II national nutrition survey 2018 (locality estimates)", "hdx",
+        {"package": "simple-spatial-survey-method-s3m-ii-for-sudan-2018", "resources": [r"S3M II results"]},
+        _HDX + "simple-spatial-survey-method-s3m-ii-for-sudan-2018", "CC0", "ADM2 (2018 locality names) and ADM1",
+        "one survey (2018)",
+        ["wasting (WHZ < −2, < −3)", "stunting (HAZ < −2)", "maternal MUAC < 21 cm", "with 95% confidence limits"],
+        "% of children 6-59 months (or women)",
+        "Simple Spatial Survey Method (S3M) by the Federal Ministry of Health and UNICEF; anthropometry measured "
+        "in households, estimates by locality with 95% intervals.",
+        "Pre-war baseline (2018). It describes nutrition before the April 2023 war and must not be read as current "
+        "status. Locality names follow the 2018 administrative list and are matched to current p-codes by name.",
+        3650, tags=["nutrition"]),
     # ---------------- Socioeconomic ----------------
     DatasetSpec(
         "wb_wdi_sdn", "worldbank", "World Development Indicators – Sudan", "worldbank",
@@ -239,12 +304,18 @@ DATASETS: list[DatasetSpec] = [
             "AG.YLD.CREL.KG": "Cereal yield (kg per hectare)",
             "SH.STA.WAST.ZS": "Prevalence of wasting, weight for height (% of children under 5)",
             "SH.STA.STNT.ZS": "Prevalence of stunting, height for age (% of children under 5)",
+            "SH.DYN.MORT": "Mortality rate, under-5 (per 1,000 live births)",
+            "SP.DYN.IMRT.IN": "Mortality rate, infant (per 1,000 live births)",
+            "SP.DYN.CDRT.IN": "Death rate, crude (per 1,000 people)",
             "TM.VAL.FOOD.ZS.UN": "Food imports (% of merchandise imports)",
         }},
         "https://api.worldbank.org/v2/country/SDN/indicator/", "CC BY 4.0", "national", "annual",
         ["inflation", "exchange rate", "population", "GDP per capita", "poverty", "undernourishment",
-         "cereal production & yield", "wasting", "stunting", "food imports"], "various",
-        "World Bank WDI compilation.", "National only; many series end before 2023.", 90,
+         "cereal production & yield", "wasting", "stunting", "food imports", "under-5, infant and crude "
+         "mortality"], "various",
+        "World Bank WDI compilation (mortality: UN IGME and UN WPP modelled estimates).",
+        "National only; many series end before 2023. Mortality rates are modelled annual estimates, not crisis "
+        "mortality surveillance, and cannot indicate famine-level mortality in any locality.", 90,
         tags=["socioeconomic"]),
     # ---------------- Credentialed (optional) ----------------
     DatasetSpec(
@@ -255,7 +326,7 @@ DATASETS: list[DatasetSpec] = [
     DatasetSpec(
         "acled_events", "acled", "ACLED event-level data (API)", "acled_api", {"country": "Sudan"},
         "https://acleddata.com/", "ACLED EULA", "event (point)", "daily", ["events", "fatalities"], "count",
-        "ACLED.", "Requires registration (ACLED_EMAIL, ACLED_API_KEY). Event points are aggregated to "
+        "ACLED.", "Requires a myACLED account (ACLED_EMAIL, ACLED_PASSWORD; OAuth). Event points are aggregated to "
                     "admin2-month before storage; coordinates are never exposed by the API.", 7,
         access="credentials", enabled=False, sensitive=True, tags=["conflict"]),
     DatasetSpec(

@@ -35,7 +35,8 @@ def test_limit_is_capped(api):
     assert api.get("/api/v1/observations?limit=100000").status_code == 422
 
 
-@pytest.mark.parametrize("layer", ["ipc_official", "model_risk", "rainfall", "coverage", "lisa_change", "lisa_level"])
+@pytest.mark.parametrize("layer", ["ipc_official", "model_risk", "rainfall", "coverage", "lisa_change", "lisa_level",
+                                   "crop_vegetation", "wasting_2018"])
 def test_map_layers_carry_data_nature(api, layer):
     j = api.get(f"/api/v1/map/layer/{layer}").json()
     assert j["data_nature"]
@@ -119,3 +120,21 @@ def test_lisa_layer_keeps_input_value_and_cluster(api):
         j = api.get("/api/v1/map/layer/lisa_level").json()
     v = [x for x in j["values"] if x["p_value"] is not None][0]
     assert isinstance(v["value"], str) and isinstance(v["input_value"], float)
+
+
+def test_wasting_layer_is_labelled_pre_war_with_intervals(api):
+    j = api.get("/api/v1/map/layer/wasting_2018").json()
+    assert j["period"] == "2018" and "before the April 2023 war" in j["note"]
+    assert all(v["ci95_low"] <= v["value"] <= v["ci95_high"] for v in j["values"])
+
+
+def test_agriculture_endpoint_has_state_production_and_mask_comparison(api):
+    j = api.get("/api/v1/agriculture/stress").json()
+    assert j["state_production"] and {"geo_id", "ag_year", "log_anomaly"} <= set(j["state_production"][0])
+    assert j["mask_comparison"] and all(r["verdict"] for r in j["mask_comparison"])
+
+
+def test_region_includes_nutrition(api):
+    j = api.get("/api/v1/regions/SD02136").json()   # Um Kadada (North Darfur), surveyed in S3M II
+    sets = {n["dataset_id"] for n in j["nutrition"]}
+    assert sets == {"unicef_gam_caseload_sdn", "s3m_ii_sdn_2018"}

@@ -36,6 +36,63 @@ def adm2_units() -> pd.DataFrame:
     return _q("SELECT geo_id, adm1_id, name_en, population FROM geo_units WHERE level = 2")
 
 
+ASAP_FEATURES = {"asap_fpar_z_crop": "fpar_crop_z", "asap_fparc_z_crop_season": "fparc_crop_season_z",
+                 "asap_fpar_z_rangeland": "fpar_range_z", "asap_spi3_crop": "spi3_crop"}
+PRODUCTION_AVAILABLE_MONTH = 4   # state production for agricultural year Y is usable from April of Y+1
+PRODUCTION_MAX_AGE_MONTHS = 18
+
+
+def cropland_features(units: pd.DataFrame, months: pd.DatetimeIndex) -> pd.DataFrame:
+    """Cropland-masked vegetation and rainfall (JRC ASAP) per locality-month, plus the static cropland share.
+    Empty columns when the ASAP dataset has not been ingested."""
+    cols = list(ASAP_FEATURES.values()) + ["fpar_crop_season_z", "cropland_share"]
+    full = pd.date_range(months[0] - pd.DateOffset(months=12), months[-1], freq="MS")
+    grid = pd.MultiIndex.from_product([units.geo_id, full], names=["geo_id", "month"]).to_frame(index=False)
+    a = _q("""SELECT geographic_id geo_id, observation_date AS month, indicator, value FROM observations
+              WHERE dataset_id='asap_cropland_sdn' AND geographic_level='adm2' AND value IS NOT NULL""")
+    if a.empty:
+        return grid.assign(**{c: np.nan for c in cols})[["geo_id", "month"] + cols]
+    static = a[a.indicator == "cropland_share"].groupby("geo_id").value.first().rename("cropland_share")
+    a = a[a.indicator.isin(ASAP_FEATURES)]
+    a["month"] = _month(a.month)
+    w = a.pivot_table(index=["geo_id", "month"], columns="indicator", values="value").reset_index()
+    w = w.rename(columns=ASAP_FEATURES)
+    g = grid.merge(w, on=["geo_id", "month"], how="left").sort_values(["geo_id", "month"])
+    for c in ASAP_FEATURES.values():
+        if c not in g:
+            g[c] = np.nan
+    # main-season (Jul–Oct) mean of the cropland FPAR anomaly, carried through the dry season like ndvi_season_pct
+    g["season_year"] = np.where(g.month.dt.month >= SEASON_RAIN[0], g.month.dt.year, g.month.dt.year - 1)
+    g["_f"] = g.fpar_crop_z.where(g.month.dt.month.isin(SEASON_NDVI))
+    g["_fn"] = g._f.notna().astype(int)
+    gs = g.groupby(["geo_id", "season_year"])
+    fs, fn = gs._f.cumsum(), gs._fn.cumsum()
+    g["fpar_crop_season_z"] = np.where(fn >= 2, fs / fn.replace(0, np.nan), np.nan)
+    g["fpar_crop_season_z"] = g.groupby("geo_id").fpar_crop_season_z.transform(lambda x: x.ffill(limit=8))
+    # season-cumulative FPAR is defined only inside the growing cycle: keep the latest in-season value ≤ 8 months
+    g["fparc_crop_season_z"] = g.groupby("geo_id").fparc_crop_season_z.transform(lambda x: x.ffill(limit=8))
+    g["cropland_share"] = g.geo_id.map(static)
+    return g[["geo_id", "month"] + cols]
+
+
+def cereal_production_feature(units: pd.DataFrame, months: pd.DatetimeIndex) -> pd.DataFrame:
+    """State sorghum + millet production anomaly (log ratio to the previous five years), attached to each
+    locality of the state from April after the harvest (publication lag) for at most 18 months."""
+    cols = ["cereal_prod_anom", "cereal_prod_year"]
+    grid = pd.MultiIndex.from_product([units.geo_id, months], names=["geo_id", "month"]).to_frame(index=False)
+    grid = grid.merge(units[["geo_id", "adm1_id"]], on="geo_id")
+    path = settings.processed_dir / "fewsnet_crop_production_sdn" / "state_staple_production.parquet"
+    if not path.exists():
+        return grid.assign(cereal_prod_anom=np.nan, cereal_prod_year=np.nan)[["geo_id", "month"] + cols]
+    p = pd.read_parquet(path).dropna(subset=["log_anomaly"])
+    p["avail"] = pd.to_datetime((p.ag_year + 1).astype(int).astype(str) + f"-{PRODUCTION_AVAILABLE_MONTH:02d}-01")
+    p = p.rename(columns={"geo_id": "adm1_id", "log_anomaly": "cereal_prod_anom", "ag_year": "cereal_prod_year"})
+    out = pd.merge_asof(grid.sort_values("month"), p[["adm1_id", "avail", "cereal_prod_anom", "cereal_prod_year"]]
+                        .sort_values("avail"), left_on="month", right_on="avail", by="adm1_id", direction="backward",
+                        tolerance=pd.Timedelta(days=31 * PRODUCTION_MAX_AGE_MONTHS))
+    return out[["geo_id", "month"] + cols]
+
+
 def build_monthly() -> pd.DataFrame:
     units = adm2_units()
     last = _q("SELECT max(observation_date) d FROM observations WHERE dataset_id IN "
@@ -97,6 +154,8 @@ def build_monthly() -> pd.DataFrame:
     env = env[["geo_id", "month", "rain_1m_pct", "rain_3m_pct", "rain_6m_pct", "rain_season_pct",
                "drought_persistence", "ndvi_pct", "ndvi_season_pct"]]
     grid = grid.merge(env, on=["geo_id", "month"], how="left")
+    grid = grid.merge(cropland_features(units, months), on=["geo_id", "month"], how="left")
+    grid = grid.merge(cereal_production_feature(units, months), on=["geo_id", "month"], how="left")
 
     # ---- conflict (zero-fill only inside ACLED coverage)
     cf = _q("""SELECT geographic_id geo_id, observation_date AS month, indicator, value FROM observations
@@ -276,7 +335,8 @@ PUBLICATION_LAG_FFILL = 2  # months a feature value may be carried forward (sour
 DYNAMIC_FEATURES = ["rain_1m_pct", "rain_3m_pct", "rain_6m_pct", "rain_season_pct", "drought_persistence", "ndvi_pct",
                     "ndvi_season_pct", "conflict_events_3m", "conflict_events_6m", "conflict_fatalities_6m",
                     "civilian_targeting_6m", "conflict_rate_6m", "sorghum_price_yoy", "sorghum_price_3m",
-                    "sorghum_price_usd_yoy", "sorghum_price_sdg_kg", "sorghum_price_usd_kg"]
+                    "sorghum_price_usd_yoy", "sorghum_price_sdg_kg", "sorghum_price_usd_kg",
+                    "fpar_crop_z", "fpar_crop_season_z", "fparc_crop_season_z", "fpar_range_z", "spi3_crop"]
 
 
 def apply_publication_lag(monthly: pd.DataFrame) -> pd.DataFrame:

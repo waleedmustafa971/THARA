@@ -36,6 +36,56 @@ class FewsNetFDWConnector(Connector):
         return files, {"publication_date": None, "note": "FDW ipcphase, preference=best"}
 
 
+class FewsNetCropConnector(Connector):
+    """FEWS NET Data Warehouse crop production statistics (public endpoint, no credentials)."""
+    BASE = "https://fdw.fews.net/api/cropproductionindicatorvalue/"
+
+    def check(self) -> CheckResult:
+        try:
+            js = http.get_json(self.BASE, params={"country_code": self.spec.params["country_code"],
+                                                  "format": "json", "limit": 1}, timeout=240)
+            return CheckResult(self.spec.dataset_id, bool(js), "open", "FDW crop production endpoint reachable")
+        except Exception as e:
+            return CheckResult(self.spec.dataset_id, False, "open", f"{type(e).__name__}: {e}")
+
+    def _download(self, dest: Path):
+        cc = self.spec.params["country_code"]
+        fn = f"fewsnet_crop_production_{cc.lower()}.csv"
+        meta = http.download(self.BASE, dest / fn, params={"country_code": cc, "format": "csv"}, timeout=900)
+        return [{"filename": fn, "url": self.BASE, **meta}], {"publication_date": None,
+                                                             "note": "FDW cropproductionindicatorvalue, all years"}
+
+
+class AsapConnector(Connector):
+    """JRC ASAP (Anomaly hotSpots of Agricultural Production): 10-day indicator statistics averaged over the
+    ASAP crop (or rangeland) mask for each GAUL2 unit, plus the GAUL2 boundaries needed to map units to COD
+    localities. The masking is done by JRC; THARA does not process rasters for this dataset."""
+    BASE = "https://agricultural-production-hotspots.ec.europa.eu/"
+
+    def check(self) -> CheckResult:
+        try:
+            js = http.get_json(self.BASE + "getDataDownload.php", timeout=120)
+            ok = any(str(c.get("asap0_id")) == str(self.spec.params["asap0_id"]) for c in js.get("countries_gaul2", []))
+            return CheckResult(self.spec.dataset_id, ok, "open",
+                               "country available at GAUL2" if ok else "country not offered at GAUL2")
+        except Exception as e:
+            return CheckResult(self.spec.dataset_id, False, "open", f"{type(e).__name__}: {e}")
+
+    def _download(self, dest: Path):
+        p = self.spec.params
+        files = []
+        for v in p["variables"]:
+            fn = f"asap_l2_{v['slug']}.csv"
+            params = {"gaul_level": 2, "country_id": p["asap0_id"], "variable_id": v["variable_id"],
+                      "class_id": v["class_id"], "classesset_id": v["classesset_id"], "sensor_id": v["sensor_id"]}
+            meta = http.download(self.BASE + "export/rum/export.php", dest / fn, params=params, timeout=900)
+            files.append({"filename": fn, "url": self.BASE + "export/rum/export.php", "asap_variable": v, **meta})
+        fn = p["boundaries"]
+        meta = http.download(self.BASE + "files/" + fn, dest / fn, timeout=1800)
+        files.append({"filename": fn, "url": self.BASE + "files/" + fn, **meta})
+        return files, {"publication_date": None, "note": "ASAP GAUL2 indicator statistics + boundaries"}
+
+
 class WorldBankConnector(Connector):
     BASE = "https://api.worldbank.org/v2/country/SDN/indicator/{code}"
 
@@ -135,7 +185,8 @@ class _CredentialConnector(Connector):
 
 class IPCApiConnector(_CredentialConnector):
     required = ("ipc_api_key",)
-    how_to = "Request a key from the IPC (https://www.ipcinfo.org/ipc-country-analysis/api/) and set IPC_API_KEY."
+    how_to = ("Request a key from the IPC (form at https://www.ipcinfo.org/ipc-country-analysis/api/; API "
+              "reference https://docs.api.ipcinfo.org/) and set IPC_API_KEY.")
     BASE = "https://api.ipcinfo.org"
 
     def _download(self, dest: Path):  # pragma: no cover - needs credentials
@@ -165,18 +216,42 @@ def aggregate_acled(rows: list[dict]) -> list[dict]:
     return list(out.values())
 
 
+ACLED_TOKEN_URL = "https://acleddata.com/oauth/token"
+ACLED_READ_URL = "https://acleddata.com/api/acled/read"
+
+
+def acled_token(email: str, password: str) -> str:
+    """OAuth password grant (ACLED API since 2025; access keys were retired). The token is held in memory
+    only and is valid for 24 hours; credentials and token are never written to manifests or logs."""
+    js = http.post_form_json(ACLED_TOKEN_URL, {"username": email, "password": password, "grant_type": "password",
+                                               "client_id": "acled", "scope": "authenticated"})
+    tok = js.get("access_token")
+    if not tok:
+        raise RuntimeError("ACLED token response contained no access_token")
+    return tok
+
+
 class AcledApiConnector(_CredentialConnector):
-    required = ("acled_email", "acled_key")
-    how_to = ("Register at https://acleddata.com/, accept the EULA, then set ACLED_EMAIL and "
-              "ACLED_API_KEY. Event coordinates are aggregated to admin2-month before storage.")
+    required = ("acled_email", "acled_password")
+    how_to = ("Create a myACLED account at https://acleddata.com/ (accept the terms of use), then set "
+              "ACLED_EMAIL and ACLED_PASSWORD. THARA exchanges them for a 24-hour OAuth token. Event coordinates "
+              "are aggregated to admin2-month before storage.")
+
+    def _check_with_credentials(self) -> CheckResult:  # pragma: no cover - needs credentials
+        try:
+            acled_token(settings.acled_email, settings.acled_password)
+            return CheckResult(self.spec.dataset_id, True, "credentials", "OAuth token issued")
+        except Exception as e:
+            return CheckResult(self.spec.dataset_id, False, "credentials", f"{type(e).__name__}: {e}")
 
     def _download(self, dest: Path):  # pragma: no cover - needs credentials
-        url = "https://api.acleddata.com/acled/read"
+        headers = {"Authorization": f"Bearer {acled_token(settings.acled_email, settings.acled_password)}"}
+        fields = "event_date|event_type|sub_event_type|admin1|admin2|fatalities"
         rows, page = [], 1
         while True:
-            js = http.get_json(url, params={"key": settings.acled_key, "email": settings.acled_email,
-                                            "country": self.spec.params["country"], "page": page,
-                                            "limit": 5000})
+            js = http.get_json(ACLED_READ_URL, headers=headers,
+                               params={"country": self.spec.params["country"], "fields": fields, "page": page,
+                                       "limit": 5000})
             data = js.get("data", [])
             if not data:
                 break
@@ -189,15 +264,17 @@ class AcledApiConnector(_CredentialConnector):
         p = dest / fn
         p.write_text(json.dumps(agg), encoding="utf-8")
         import hashlib
-        return [{"filename": fn, "url": url, "bytes": p.stat().st_size,
+        return [{"filename": fn, "url": ACLED_READ_URL, "bytes": p.stat().st_size,
                  "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
                  "note": "aggregated to admin2-month in memory; no event-level rows, coordinates or actors stored"}], {}
 
 
 class EarthdataConnector(_CredentialConnector):
     required = ("earthdata_token",)
-    how_to = ("Create an Earthdata Login account (https://urs.earthdata.nasa.gov/), generate a user "
-              "token and set EARTHDATA_TOKEN. Requires rasterio/xarray for zonal statistics.")
+    how_to = ("Create an Earthdata Login account (https://urs.earthdata.nasa.gov/users/new), approve the "
+              "'NASA GESDISC DATA ARCHIVE' application under Applications > Authorized Apps (IMERG is served by "
+              "GES DISC), generate a user token (Generate Token) and set EARTHDATA_TOKEN. Requires rasterio/xarray "
+              "for zonal statistics.")
 
     def _download(self, dest: Path):  # pragma: no cover - needs credentials
         cmr = "https://cmr.earthdata.nasa.gov/search/granules.json"

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-FEATURE_VERSION = "1.0.0"
+FEATURE_VERSION = "1.1.0"  # 1.1.0: cropland (JRC ASAP) and state crop-production features
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,27 @@ FEATURES: list[Feature] = [
             "wfp_ndvi_sdn (MODIS)", "adm2", "monthly", "Left missing."),
     Feature("ndvi_season_pct", "Main-season (Jul–Oct) mean NDVI as % of LTA", "mean of ndvi_pct over Jul–Oct",
             "% of LTA", "wfp_ndvi_sdn", "adm2", "seasonal", "Missing if <2 season months observed."),
+    Feature("fpar_crop_z", "Vegetation anomaly over cropland only (FPAR z-score)",
+            "Monthly mean of JRC ASAP dekadal FPAR z-scores over the ASAP crop mask, cropland-weighted across ASAP "
+            "units overlapping the locality", "z-score", "asap_cropland_sdn (JRC ASAP, MODIS/VIIRS)", "adm2",
+            "monthly", "Left missing; missing for localities with no cropland in the mask."),
+    Feature("fpar_crop_season_z", "Main-season (Jul–Oct) mean cropland FPAR z-score",
+            "mean of fpar_crop_z over Jul–Oct of the season, carried ≤ 8 months", "z-score", "asap_cropland_sdn",
+            "adm2", "seasonal", "Missing if <2 season months observed."),
+    Feature("fparc_crop_season_z", "Season-cumulative cropland FPAR z-score (ASAP's crop-performance measure)",
+            "ASAP zFPARc at the last dekad of the month over active cropland; latest in-season value carried ≤ 8 "
+            "months", "z-score", "asap_cropland_sdn", "adm2", "seasonal", "Missing outside a season unless carried."),
+    Feature("fpar_range_z", "Vegetation anomaly over rangeland (FPAR z-score)", "As fpar_crop_z over the ASAP "
+            "rangeland mask", "z-score", "asap_cropland_sdn", "adm2", "monthly", "Left missing."),
+    Feature("spi3_crop", "3-month Standardised Precipitation Index over cropland", "ASAP SPI-3 at the last dekad "
+            "of the month", "SPI", "asap_cropland_sdn (CHIRPS/ECMWF)", "adm2", "3-month", "Left missing."),
+    Feature("cropland_share", "Share of the locality covered by cropland", "ASAP v04 crop mask, unit statistics "
+            "spread by area", "share (0-1)", "asap_cropland_sdn", "adm2", "static", "Missing if no ASAP unit overlaps."),
+    Feature("cereal_prod_anom", "State sorghum + millet production vs the previous five years",
+            "log(production_Y / mean production Y−5…Y−1), crops counted only if reported in Y and ≥3 baseline years",
+            "log ratio", "fewsnet_crop_production_sdn (Ministry of Agriculture / FAO CFSAM)", "adm1 → adm2",
+            "annual", "Missing before a state has 3 baseline years on current boundaries (from 2016).",
+            lag_note="Available from April after the harvest year (publication lag) and for at most 18 months."),
     Feature("conflict_events_3m", "Political-violence events in the 3 months up to issue month",
             "Σ ACLED political_violence events", "count", "hapi_conflict_events (ACLED)", "adm2", "3-month sum",
             "Months without a row are treated as 0 events ONLY within ACLED's coverage period for Sudan "

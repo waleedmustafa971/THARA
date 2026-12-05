@@ -954,9 +954,14 @@ def upsert_indicators(defs: list[dict]) -> None:
                     "SELECT indicator,label,unit,description,domain,higher_is_worse,data_nature FROM _ind")
 
 
+def all_normalizers() -> dict:
+    from thara.normalize.agri_nutrition import NORMALIZERS as AGRI_NUTRITION  # imports helpers from this module
+    return {**NORMALIZERS, **AGRI_NUTRITION}
+
+
 def run_normalization(only: list[str] | None = None) -> list[dict]:
     results = []
-    for did, fn in NORMALIZERS.items():
+    for did, fn in all_normalizers().items():
         if only and did not in only:
             continue
         if raw.latest_snapshot(did) is None:

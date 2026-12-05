@@ -112,3 +112,44 @@ def test_manifest_json_is_valid():
     from thara.storage import raw
     s = raw.latest_snapshot("ipc_sdn")
     json.dumps(s.manifest)
+
+
+# ------------------------------------------------------------------ crop mask, production, nutrition (2026-12-05)
+def test_nutrition_caseloads_are_planning_figures_and_survey_is_observed():
+    assert q("""SELECT count(*) FROM observations WHERE dataset_id='unicef_gam_caseload_sdn'
+                AND data_nature <> 'planning_figure'""")[0][0] == 0
+    assert q("""SELECT count(*) FROM observations WHERE dataset_id='s3m_ii_sdn_2018'
+                AND (data_nature <> 'observed' OR reporting_period_start <> DATE '2018-01-01')""")[0][0] == 0
+
+
+def test_s3m_estimates_lie_inside_their_intervals():
+    bad = q("""SELECT count(*) FROM observations WHERE dataset_id='s3m_ii_sdn_2018' AND value IS NOT NULL AND NOT (
+                 json_extract(attributes,'$.ci95_low')::DOUBLE <= value + 1e-9 AND
+                 value <= json_extract(attributes,'$.ci95_high')::DOUBLE + 1e-9)""")[0][0]
+    assert bad == 0
+
+
+def test_crop_production_only_current_boundaries_get_pcodes():
+    rows = q("""SELECT DISTINCT json_extract_string(attributes,'$.boundary_set') FROM observations
+                WHERE dataset_id='fewsnet_crop_production_sdn' AND geographic_id IS NOT NULL""")
+    assert {r[0] for r in rows} <= {"SD2013", "SD2014", "SD2020"}
+    # pre-2011 rows (which include South Sudan) never carry a current p-code
+    assert q("""SELECT count(*) FROM observations WHERE dataset_id='fewsnet_crop_production_sdn'
+                AND geographic_id IS NOT NULL AND year(observation_date) < 2013""")[0][0] == 0
+
+
+def test_unreported_crop_statistics_are_missing_not_zero():
+    assert q("""SELECT count(*) FROM observations WHERE dataset_id='fewsnet_crop_production_sdn'
+                AND json_extract_string(attributes,'$.status') <> 'Collected' AND value IS NOT NULL""")[0][0] == 0
+
+
+def test_cropland_indicators_are_satellite_estimates_at_locality_level():
+    rows = q("""SELECT DISTINCT data_nature, geographic_level FROM observations WHERE dataset_id='asap_cropland_sdn'
+                AND indicator LIKE 'asap_%'""")
+    assert rows and set(rows) == {("satellite_estimate", "adm2")}
+
+
+def test_cereal_feature_is_never_available_before_publication():
+    # production for agricultural year Y may only be used from April of Y+1
+    assert q("""SELECT count(*) FROM features_adm2_monthly WHERE cereal_prod_anom IS NOT NULL
+                AND month < make_date(CAST(cereal_prod_year AS INTEGER) + 1, 4, 1)""")[0][0] == 0

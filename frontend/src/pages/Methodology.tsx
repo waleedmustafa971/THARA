@@ -119,7 +119,7 @@ export default function Methodology() {
             market per state; many localities have no recent price data (state-level proxies are labelled).</li>
           <li>Baseline population predates massive displacement; per-capita rates are distorted in receiving and origin areas.</li>
           <li>Conflict data (ACLED via HAPI) reflect reporting intensity as well as events.</li>
-          <li>No nutrition, mortality or household survey data: THARA cannot assess famine conditions.</li>
+          <li>No current nutrition survey, no subnational mortality and no household survey data (only the 2018 S3M baseline, Nutrition Cluster planning caseloads and national modelled mortality rates): THARA cannot assess famine conditions.</li>
         </ul>
       </Card>
     </div>
@@ -227,7 +227,7 @@ export default function Methodology() {
             واحد لكل ولاية؛ كثير من المحليات بلا بيانات أسعار حديثة (والبدائل على مستوى الولاية موسومة بذلك).</li>
           <li>بيانات السكان الأساسية سابقة للنزوح الواسع؛ فالمعدلات للفرد مشوَّهة في مناطق الاستقبال ومناطق المنشأ.</li>
           <li>تعكس بيانات النزاع (ACLED عبر HAPI) كثافة الإبلاغ كما تعكس الأحداث.</li>
-          <li>لا توجد بيانات عن التغذية أو الوفيات أو مسوح الأسر: لا يستطيع THARA تقييم ظروف المجاعة.</li>
+          <li>لا توجد مسوح حديثة للتغذية ولا بيانات عن الوفيات دون المستوى الوطني ولا مسوح للأسر (بل خط أساس مسح S3M لعام 2018، وأعداد الحالات التخطيطية لقطاع التغذية، ومعدلات وفيات وطنية مقدَّرة بالنماذج فقط): لا يستطيع THARA تقييم ظروف المجاعة.</li>
         </ul>
       </Card>
     </div>

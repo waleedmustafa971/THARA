@@ -274,7 +274,8 @@ def famine_risk():
 def agri_stress(geo_id: str | None = None, month: str | None = None):
     if geo_id:
         df = q("""SELECT m.geo_id, m.month, m.rain_1m_pct, m.rain_3m_pct, m.rain_season_pct, m.drought_persistence,
-                         m.ndvi_pct, m.ndvi_season_pct, e.env_stress_index FROM features_adm2_monthly m
+                         m.ndvi_pct, m.ndvi_season_pct, m.fpar_crop_z, m.fpar_crop_season_z, m.spi3_crop,
+                         m.cereal_prod_anom, e.env_stress_index FROM features_adm2_monthly m
                   LEFT JOIN art_model_d_env_stress e ON e.geo_id=m.geo_id AND e.month=m.month
                   WHERE m.geo_id=? ORDER BY m.month""", [geo_id])
         return {"series": records(df)}
@@ -293,9 +294,33 @@ def agri_stress(geo_id: str | None = None, month: str | None = None):
                        AND indicator IN ('fao_production__sorghum','fao_production__millet','fao_production__wheat',
                                          'fao_area_harvested__sorghum','fao_yield__sorghum')
                        ORDER BY observation_date"""))
+    crop_nat = records(q("""SELECT month, avg(fpar_crop_z) fpar_crop_z, avg(spi3_crop) spi3_crop,
+                                   count(fpar_crop_z) n_localities FROM features_adm2_monthly
+                            WHERE month >= '2018-01-01' GROUP BY 1 ORDER BY 1""")) \
+        if "fpar_crop_z" in q("SELECT * FROM features_adm2_monthly LIMIT 0").columns else []
+    mask_cmp = records(q("SELECT * FROM art_model_d_mask_comparison ORDER BY all_land_variable, lag_months")) \
+        if table_exists("art_model_d_mask_comparison") else []
     return {"month": month, "localities": records(df), "lag_correlations": lag, "national_series": nat,
-            "fao_production": fao, "source": "WFP/CHC CHIRPS & NASA MODIS aggregates (HDX); FAOSTAT",
+            "cropland_national_series": crop_nat, "mask_comparison": mask_cmp,
+            "fao_production": fao, "state_production": state_production(),
+            "source": "WFP/CHC CHIRPS & NASA MODIS aggregates (HDX); JRC ASAP (cropland-masked); FAOSTAT; "
+                      "FEWS NET FDW (Ministry of Agriculture / FAO CFSAM)",
             "note": "Environmental anomalies are not food-insecurity measures."}
+
+
+def state_production() -> list[dict]:
+    """State sorghum + millet production (current state boundaries, 2013→) with its anomaly vs the previous five
+    years. Empty when the FEWS NET crop dataset has not been processed."""
+    from thara.config import settings
+    path = settings.processed_dir / "fewsnet_crop_production_sdn" / "state_staple_production.parquet"
+    if not path.exists():
+        return []
+    d = pd.read_parquet(path)
+    names = q("SELECT geo_id, name_en FROM geo_units WHERE level=1")
+    d = d.merge(names, on="geo_id", how="left").sort_values(["geo_id", "ag_year"])
+    d = d.rename(columns={"t_all": "staple_tonnes", "t": "compared_tonnes", "baseline": "baseline_tonnes"})
+    return records(d[["geo_id", "name_en", "ag_year", "staple_tonnes", "compared_tonnes", "baseline_tonnes",
+                      "crops", "log_anomaly"]])
 
 
 # ---------------------------------------------------------------- markets
@@ -356,6 +381,8 @@ LAYERS = {
     "rainfall": "Seasonal rainfall, % of normal",
     "prices": "Retail sorghum price, YoY change (state median)",
     "displacement": "IDPs as share of baseline population",
+    "crop_vegetation": "Cropland vegetation, main-season FPAR anomaly (z-score, JRC ASAP)",
+    "wasting_2018": "Child wasting (WHZ < −2), S3M II 2018 survey — pre-war baseline",
     "lisa_level": "Spatial clusters (LISA) of IPC Phase 3+ share — latest round",
     "lisa_change": "Spatial clusters (LISA) of change in Phase 3+ share — latest round",
     "coverage": "Data coverage status",
@@ -406,17 +433,31 @@ def map_layer(layer: str):
         vals = df
         meta.update(data_nature="model_estimate", source=mid, disclaimer=DISCLAIMER,
                     target_period=str(df.target_period_start.iloc[0])[:10] if len(df) else None)
-    elif layer in ("env_stress", "rainfall", "prices", "displacement"):
+    elif layer == "wasting_2018":
+        vals = q("""SELECT geographic_id geo_id, value, json_extract(attributes,'$.ci95_low')::DOUBLE ci95_low,
+                           json_extract(attributes,'$.ci95_high')::DOUBLE ci95_high, geographic_name unit_name
+                    FROM observations WHERE dataset_id='s3m_ii_sdn_2018' AND indicator='s3m_wasting_whz'
+                    AND geographic_level='adm2'""")
+        meta.update(data_nature="observed", source="S3M II 2018 (Federal Ministry of Health, UNICEF) via HDX",
+                    period="2018", resolution="locality (2018 names matched to current p-codes)",
+                    note="Measured in 2018, before the April 2023 war. It shows where wasting was already high, "
+                         "not current nutrition status. Localities not surveyed or not matched are grey.")
+    elif layer in ("env_stress", "rainfall", "prices", "displacement", "crop_vegetation"):
         col = {"env_stress": None, "rainfall": "rain_season_pct", "prices": "sorghum_price_yoy",
-               "displacement": "idp_share"}[layer]
+               "displacement": "idp_share", "crop_vegetation": "fpar_crop_season_z"}[layer]
         if layer == "env_stress":
             m = q("SELECT max(month) m FROM art_model_d_env_stress WHERE env_stress_index IS NOT NULL").m[0]
             vals = q("SELECT geo_id, env_stress_index value, month FROM art_model_d_env_stress WHERE month=?", [m])
         else:
             m = q(f"SELECT max(month) m FROM features_adm2_monthly WHERE {col} IS NOT NULL").m[0]
             vals = q(f"SELECT geo_id, {col} value, month FROM features_adm2_monthly WHERE month=?", [m])
-        meta.update(month=str(m)[:10], data_nature="observed/derived",
+        meta.update(month=str(m)[:10], data_nature="satellite_estimate" if layer == "crop_vegetation" else
+                    "observed/derived",
                     resolution="state-level (markets) mapped to localities" if layer == "prices" else "locality")
+        if layer == "crop_vegetation":
+            meta.update(source="JRC ASAP (MODIS/VIIRS FPAR over the ASAP v04 crop mask)",
+                        note="Mean Jul–Oct z-score of vegetation on cropland only, against each unit's own history. "
+                             "Grey = no cropland in the mask or no data. Vegetation is not a food-security measure.")
     elif layer in ("lisa_level", "lisa_change"):
         what = "phase3plus_share" if layer == "lisa_level" else "change_vs_previous_round"
         if not table_exists("art_model_c_lisa"):
@@ -464,18 +505,26 @@ def region(geo_id: str):
     preds = q("""SELECT model_id, target, issue_date, target_period_start, point, lower, upper, interval_level,
                         probabilities, contributions, inputs_available, data_completeness, observation_status
                  FROM model_predictions WHERE geographic_id=?""", [geo_id])
-    feats = q("""SELECT month, rain_season_pct, ndvi_season_pct, conflict_events_6m, idp_share, sorghum_price_yoy
+    feats = q("""SELECT month, rain_season_pct, ndvi_season_pct, fpar_crop_season_z, cropland_share, cereal_prod_anom,
+                        conflict_events_6m, idp_share, sorghum_price_yoy
                  FROM features_adm2_monthly WHERE geo_id=? AND month >= '2019-01-01' ORDER BY month""", [geo_id])
+    nutrition = q("""SELECT dataset_id, indicator, value, unit, reporting_period_start ps, data_nature, geographic_name,
+                            json_extract(attributes,'$.ci95_low')::DOUBLE ci95_low,
+                            json_extract(attributes,'$.ci95_high')::DOUBLE ci95_high
+                     FROM observations WHERE dataset_id IN ('s3m_ii_sdn_2018','unicef_gam_caseload_sdn')
+                     AND geographic_id=? ORDER BY dataset_id, indicator, ps""", [geo_id])
     from thara.quality.checks import locality_coverage
     cov = locality_coverage()
     cov = cov[cov.geo_id == geo_id]
     return {"unit": records(u)[0], "ipc_history": records(ipc),
             "fewsnet_worst_subunit_phase": records(fews),
             "forecasts": records(preds, ("probabilities", "contributions", "inputs_available")),
-            "indicators": records(feats), "coverage": records(cov)[0] if len(cov) else None,
+            "indicators": records(feats), "nutrition": records(nutrition),
+            "coverage": records(cov)[0] if len(cov) else None,
             "sources": records(q("SELECT dataset_id, name, original_url, license FROM datasets WHERE dataset_id IN "
                                  "('ipc_sdn','fewsnet_ipc_sdn','wfp_rainfall_sdn','wfp_ndvi_sdn','hapi_conflict_events',"
-                                 "'iom_dtm_sdn','wfp_food_prices_sdn','cod_ps_sdn')")),
+                                 "'iom_dtm_sdn','wfp_food_prices_sdn','cod_ps_sdn','asap_cropland_sdn',"
+                                 "'fewsnet_crop_production_sdn','s3m_ii_sdn_2018','unicef_gam_caseload_sdn')")),
             "disclaimer": DISCLAIMER}
 
 

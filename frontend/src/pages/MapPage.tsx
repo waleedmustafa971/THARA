@@ -64,6 +64,7 @@ export default function MapPage() {
                 <div className="small muted">
                   {r.resolution && <div>{t('Resolution: {r}', { r: tx(r.resolution) })}{r.unit_name ? ` (${r.unit_name})` : ''}</div>}
                   {r.observation_status && <div>{t('Inputs: {s}', { s: tx(String(r.observation_status).replace(/_/g, ' ')) })}</div>}
+                  {r.ci95_low != null && <div>{t('95% interval: {lo}–{hi}%', { lo: r.ci95_low.toFixed(1), hi: r.ci95_high.toFixed(1) })}{r.unit_name ? ` · ${t('surveyed as {n}', { n: r.unit_name })}` : ''}</div>}
                   {r.lower != null && <div>{t('Phase 3+ share interval: {lo}–{hi}%', { lo: (r.lower * 100).toFixed(0), hi: (r.upper * 100).toFixed(0) })}</div>}
                   {r.missing_domains && <div>{t('Missing/stale: {d}', { d: String(r.missing_domains).split(',').map((d: string) => tx(d.trim())).join('، ') })}</div>}
                   {r.p_value != null && <div>{t('Permutation p = {p} · FDR q = {q}', { p: r.p_value.toFixed(3), q: r.q_value_fdr?.toFixed(3) ?? '—' })}

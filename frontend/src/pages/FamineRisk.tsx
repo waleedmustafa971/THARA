@@ -69,11 +69,13 @@ export default function FamineRisk() {
       <Notice kind="crit">
         <L en={<><b>THARA does not declare or classify famine.</b> Famine (IPC Phase 5 area classification) requires evidence on food
           consumption, acute malnutrition and mortality, analysed under IPC protocols and reviewed by the Famine Review Committee.
-          THARA has no nutrition or mortality data. These are model probabilities of crossing population-share thresholds
+          THARA holds no current nutrition survey or any subnational mortality data: only a 2018 pre-war survey baseline and
+          planning caseloads. These are model probabilities of crossing population-share thresholds
           that can help prioritise attention and analysis; they are <b>not IPC classifications</b>.</>}
           ar={<><b>لا يعلن THARA المجاعة ولا يصنّفها.</b> يتطلب تصنيف المجاعة (المرحلة 5 على مستوى المنطقة في التصنيف المرحلي المتكامل)
           أدلةً على استهلاك الغذاء وسوء التغذية الحاد والوفيات، تُحلَّل وفق بروتوكولات التصنيف المرحلي وتراجعها لجنة مراجعة المجاعة.
-          لا يملك THARA بيانات عن التغذية أو الوفيات. هذه احتمالات نموذجية لتجاوز عتبات نسب السكان، قد تساعد في ترتيب أولويات
+          لا يملك THARA مسوحًا حديثة للتغذية ولا أي بيانات عن الوفيات دون المستوى الوطني، بل خط أساس من مسح 2018 السابق للحرب
+          وأعدادًا تخطيطية للحالات فقط. هذه احتمالات نموذجية لتجاوز عتبات نسب السكان، قد تساعد في ترتيب أولويات
           الاهتمام والتحليل، وهي <b>ليست تصنيفات للتصنيف المرحلي المتكامل</b>.</>} />
       </Notice>
       <div className="grid g4" style={{ marginBottom: 16 }}>

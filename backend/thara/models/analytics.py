@@ -14,6 +14,10 @@ from thara.models import registry as reg
 from thara.storage import db
 
 VERSION = "1.0.0"
+# 1.1.0: lag correlations also for cropland-masked (JRC ASAP) and state crop-production variables
+MODEL_D_VERSION = "1.1.0"
+LAG_VARIABLES = ("rain_3m_pct", "rain_season_pct", "ndvi_pct", "ndvi_season_pct",
+                 "fpar_crop_z", "fpar_crop_season_z", "fparc_crop_season_z", "spi3_crop", "cereal_prod_anom")
 SEED = 20261204
 
 
@@ -99,6 +103,10 @@ def model_c_lisa(panel: pd.DataFrame) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ MODEL D
+MASK = {"fpar_crop_z": "cropland", "fpar_crop_season_z": "cropland", "fparc_crop_season_z": "cropland",
+        "spi3_crop": "cropland", "cereal_prod_anom": "state production"}
+
+
 def model_d_environment(panel: pd.DataFrame, monthly: pd.DataFrame) -> dict:
     """Environmental stress index + lag correlation with subsequent IPC change.
 
@@ -126,7 +134,7 @@ def model_d_environment(panel: pd.DataFrame, monthly: pd.DataFrame) -> dict:
     p["delta"] = p.phase3plus_share - p.lag_phase3plus_share
     rng = np.random.default_rng(SEED)
     rows = []
-    for var in ("rain_3m_pct", "rain_season_pct", "ndvi_pct", "ndvi_season_pct"):
+    for var in [v for v in LAG_VARIABLES if v in monthly]:
         for L in (1, 3, 6, 9, 12):
             j = p[["geo_id", "ps", "delta", "phase3plus_share"]].copy()
             j["month"] = j.ps.dt.to_period("M").dt.to_timestamp() - pd.DateOffset(months=L)
@@ -138,20 +146,59 @@ def model_d_environment(panel: pd.DataFrame, monthly: pd.DataFrame) -> dict:
             for _ in range(500):
                 s = j.sample(len(j), replace=True, random_state=int(rng.integers(1e9)))
                 boots.append(stats.spearmanr(s[var], s.delta)[0])
-            rows.append({"variable": var, "lag_months": L, "target": "Δ Phase 3+ share", "spearman_rho": rho,
+            rows.append({"variable": var, "mask": MASK.get(var, "all land"), "lag_months": L,
+                         "target": "Δ Phase 3+ share", "spearman_rho": rho,
                          "ci95_low": np.nanquantile(boots, 0.025), "ci95_high": np.nanquantile(boots, 0.975),
                          "p_value": pv, "n": len(j)})
     lag = pd.DataFrame(rows)
     reg.store_artifact("model_d_lag_correlations", lag)
+    cmp_ = mask_comparison(p, monthly, rng)
+    if len(cmp_):
+        reg.store_artifact("model_d_mask_comparison", cmp_)
     reg.register_model(
-        "model_d_env_stress", VERSION, "Model D – environmental & agricultural stress index", "environmental_index",
-        status="analysis", research_grade="experimental", datasets=["wfp_rainfall_sdn", "wfp_ndvi_sdn"],
-        hyperparameters={"baseline_years": "2015-2022", "season_months": "Jun–Nov", "persistence_weight": 0.25},
+        "model_d_env_stress", MODEL_D_VERSION, "Model D – environmental & agricultural stress index", "environmental_index",
+        status="analysis", research_grade="experimental",
+        datasets=["wfp_rainfall_sdn", "wfp_ndvi_sdn", "asap_cropland_sdn", "fewsnet_crop_production_sdn"],
+        hyperparameters={"lag_variables": list(LAG_VARIABLES), "baseline_years": "2015-2022", "season_months": "Jun–Nov", "persistence_weight": 0.25},
         seed=SEED, training_period="2015–present", n_train=int(esi.env_stress_index.notna().sum()),
         target="env_stress_index (unitless z-score composite)", features=["rain_3m_pct", "ndvi_pct", "drought_persistence"],
         validation_strategy="lag correlation with subsequent IPC change (bootstrap CI)", horizon="n/a",
-        notes="Low NDVI or rainfall is NOT equated with food insecurity; correlations are reported with CIs.")
-    return {"n_index": int(esi.env_stress_index.notna().sum()), "lag_correlations": lag}
+        notes="Low NDVI or rainfall is NOT equated with food insecurity; correlations are reported with CIs. "
+              "Cropland-masked variables (JRC ASAP) are compared with their all-land WFP counterparts on the rows "
+              "where both exist (art_model_d_mask_comparison); the stress index itself still uses the all-land series.")
+    return {"n_index": int(esi.env_stress_index.notna().sum()), "lag_correlations": lag, "mask_comparison": cmp_}
+
+
+MASK_PAIRS = (("ndvi_pct", "fpar_crop_z"), ("ndvi_season_pct", "fpar_crop_season_z"), ("rain_3m_pct", "spi3_crop"))
+
+
+def mask_comparison(p: pd.DataFrame, monthly: pd.DataFrame, rng, n_boot: int = 500) -> pd.DataFrame:
+    """Does masking to cropland strengthen the association with later IPC change? For each (all-land, cropland)
+    pair and lag, both Spearman correlations are computed on the SAME locality-rounds, and the difference in
+    absolute correlation is bootstrapped (resampling rows). A CI including 0 means no detectable gain."""
+    rows = []
+    for allv, cropv in MASK_PAIRS:
+        if allv not in monthly or cropv not in monthly:
+            continue
+        for L in (1, 3, 6, 9, 12):
+            j = p[["geo_id", "ps", "delta"]].copy()
+            j["month"] = j.ps.dt.to_period("M").dt.to_timestamp() - pd.DateOffset(months=L)
+            j = j.merge(monthly[["geo_id", "month", allv, cropv]], on=["geo_id", "month"], how="left").dropna()
+            if len(j) < 30:
+                continue
+            r_all = stats.spearmanr(j[allv], j.delta)[0]
+            r_crop = stats.spearmanr(j[cropv], j.delta)[0]
+            diffs = []
+            for _ in range(n_boot):
+                s = j.sample(len(j), replace=True, random_state=int(rng.integers(1e9)))
+                diffs.append(abs(stats.spearmanr(s[cropv], s.delta)[0]) - abs(stats.spearmanr(s[allv], s.delta)[0]))
+            lo, hi = np.nanquantile(diffs, [0.025, 0.975])
+            rows.append({"all_land_variable": allv, "cropland_variable": cropv, "lag_months": L, "n": len(j),
+                         "rho_all_land": r_all, "rho_cropland": r_crop, "abs_rho_gain": abs(r_crop) - abs(r_all),
+                         "gain_ci95_low": lo, "gain_ci95_high": hi,
+                         "verdict": "cropland stronger" if lo > 0 else ("all-land stronger" if hi < 0 else
+                                                                         "no detectable difference")})
+    return pd.DataFrame(rows)
 
 
 # ------------------------------------------------------------------ MODEL F

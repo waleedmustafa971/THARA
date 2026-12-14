@@ -645,6 +645,27 @@ def _hapi_geo(df, resolver):
     return ms, names
 
 
+def drop_unfinished_periods(df: pd.DataFrame, retrieved_at, dataset_id: str) -> pd.DataFrame:
+    """Drop rows whose reference period had not ended when the file was retrieved.
+
+    A month downloaded mid-way holds only the events recorded so far; kept as a full month it would read
+    as a sharp fall and pull down every rolling window that includes it.
+    """
+    if not retrieved_at or "reference_period_end" not in df:
+        return df
+    cutoff = pd.Timestamp(retrieved_at)
+    cutoff = (cutoff.tz_convert("UTC") if cutoff.tzinfo else cutoff).tz_localize(None).normalize()
+    end = pd.to_datetime(df.reference_period_end, errors="coerce", utc=True).dt.tz_localize(None)
+    unfinished = end.notna() & (end.dt.normalize() >= cutoff)
+    if unfinished.any():
+        periods = sorted(pd.to_datetime(df.loc[unfinished, "reference_period_start"], errors="coerce",
+                                        utc=True).dt.strftime("%Y-%m").dropna().unique())
+        C.record_quality(dataset_id, "unfinished_period_excluded", "info",
+                         f"Period(s) {', '.join(periods)} had not ended at retrieval ({cutoff.date()}); "
+                         "their partial counts were excluded.", int(unfinished.sum()))
+    return df[~unfinished]
+
+
 def normalize_hapi_conflict():
     snap = _snap("hapi_conflict_events")
     resolver = C.GeoResolver()
@@ -661,6 +682,7 @@ def normalize_hapi_conflict():
                          + ", ".join(sorted(df[outside].provider_admin1_name.dropna().astype(str).unique())[:8]),
                          int(outside.sum()))
     df = df[~outside]
+    df = drop_unfinished_periods(df, snap.manifest.get("retrieved_at"), "hapi_conflict_events")
     for c in ("events", "fatalities"):
         df[c] = pd.to_numeric(df[c], errors="coerce")
     n0 = len(df)

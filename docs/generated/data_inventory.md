@@ -1,4 +1,4 @@
-# Data inventory (generated 2026-12-05T05:58:56+00:00)
+# Data inventory (generated 2026-12-14T05:12:51+00:00)
 
 ## Sources
 
@@ -23,31 +23,31 @@
 | dataset_id | source_id | access | enabled | license | last_status | last_snapshot | observation_start | observation_end | n_observations | update_policy_days |
 |---|---|---|---|---|---|---|---|---|---|---|
 | acled_events | acled | credentials | False | ACLED EULA |  |  |  |  |  | 7 |
-| hapi_conflict_events | acled | open | True | ACLED terms of use (aggregated redistribution) | success | 20261204T054108Z | 1997-01-01 00:00:00 | 2026-11-01 00:00:00 | 407106 | 14 |
+| hapi_conflict_events | acled | open | True | ACLED terms of use (aggregated redistribution) | success | 20261214T045738Z | 1997-01-01 00:00:00 | 2026-11-01 00:00:00 | 407106 | 14 |
 | chirps_monthly_africa | chc | open | False | CC BY 4.0 (public domain-like) |  |  |  |  |  | 30 |
 | faostat_bulk_qcl | fao | open | True | CC BY-IGO | success | 20261204T054551Z | 2012-01-01 00:00:00 | 2024-01-01 00:00:00 | 3467 | 180 |
 | faostat_fs_sdn | fao | open | True | CC BY-IGO | success | 20261204T054210Z | 2000-01-01 00:00:00 | 2025-01-01 00:00:00 | 863 | 180 |
 | faostat_qcl_sdn | fao | open | True | CC BY-IGO | success | 20261204T054202Z | 1961-01-01 00:00:00 | 2011-01-01 00:00:00 | 13759 | 180 |
 | fewsnet_crop_production_sdn | fewsnet | open | True | CC BY (FEWS NET) | success | 20261205T053742Z | 1975-10-31 00:00:00 | 2026-03-31 00:00:00 | 18456 | 90 |
-| fewsnet_ipc_sdn | fewsnet | open | True | CC BY | success | 20261204T054002Z | 2018-12-01 00:00:00 | 2026-10-01 00:00:00 | 9157 | 30 |
-| iom_dtm_sdn | iom | open | True | IOM terms (attribution) | success | 20261204T054048Z | 2010-06-30 00:00:00 | 2026-10-31 00:00:00 | 68169 | 30 |
+| fewsnet_ipc_sdn | fewsnet | open | True | CC BY | success | 20261214T045620Z | 2018-12-01 00:00:00 | 2026-10-01 00:00:00 | 9157 | 30 |
+| iom_dtm_sdn | iom | open | True | IOM terms (attribution) | success | 20261214T045721Z | 2010-06-30 00:00:00 | 2026-10-31 00:00:00 | 68169 | 30 |
 | ipc_api | ipc | credentials | False | IPC terms |  |  |  |  |  | 14 |
-| ipc_sdn | ipc | open | True | CC0 | success | 20261204T053946Z | 2021-04-01 00:00:00 | 2026-10-01 00:00:00 | 60123 | 14 |
-| asap_cropland_sdn | jrc | open | True | © European Union (JRC), reuse with attribution (Decision 2011/833/EU) | success | 20261205T050946Z | 1989-01-01 00:00:00 | 2026-11-01 00:00:00 | 385232 | 10 |
+| ipc_sdn | ipc | open | True | CC0 | success | 20261214T045541Z | 2021-04-01 00:00:00 | 2026-10-01 00:00:00 | 60123 | 14 |
+| asap_cropland_sdn | jrc | open | True | © European Union (JRC), reuse with attribution (Decision 2011/833/EU) | error | 20261205T050946Z | 1989-01-01 00:00:00 | 2026-11-01 00:00:00 | 385232 | 10 |
 | nasa_imerg | nasa | credentials | False | NASA open data |  |  |  |  |  | 30 |
 | cod_ab_sdn | ocha | open | True | CC BY-IGO | success | 20261204T053917Z |  |  |  | 90 |
 | cod_ps_sdn | ocha | open | True | CC BY | success | 20261204T053922Z | 2024-07-01 00:00:00 | 2025-07-01 00:00:00 | 414 | 180 |
-| hapi_food_security | ocha | open | True | CC0 (IPC) via HAPI | success | 20261204T054005Z |  |  |  | 14 |
+| hapi_food_security | ocha | open | True | CC0 (IPC) via HAPI | success | 20261214T045626Z |  |  |  | 14 |
 | hapi_humanitarian_needs | ocha | open | True | Various (OCHA) | success | 20261204T054131Z | 2024-01-01 00:00:00 | 2026-01-01 00:00:00 | 9114 | 90 |
-| hapi_idps | ocha | open | True | Various (IOM) | success | 20261204T054057Z |  |  |  | 30 |
+| hapi_idps | ocha | open | True | Various (IOM) | success | 20261214T045731Z |  |  |  | 30 |
 | hapi_national_risk | ocha | open | True | INFORM | success | 20261204T054154Z | 2025-01-01 00:00:00 | 2025-01-01 00:00:00 | 5 | 180 |
 | hapi_poverty | ocha | open | True | OPHI | success | 20261204T054158Z | 2010-01-01 00:00:00 | 2014-01-01 00:00:00 | 100 | 365 |
 | hapi_refugees | ocha | open | True | CC BY-IGO (UNHCR) | success | 20261204T054101Z | 2001-01-01 00:00:00 | 2025-01-01 00:00:00 | 132 | 90 |
 | s3m_ii_sdn_2018 | unicef | open | True | CC0 | success | 20261205T053753Z | 2018-01-01 00:00:00 | 2018-01-01 00:00:00 | 1632 | 3650 |
 | unicef_gam_caseload_sdn | unicef | open | True | CC BY | success | 20261205T053746Z | 2022-01-01 00:00:00 | 2025-01-01 00:00:00 | 1131 | 180 |
-| wfp_food_prices_sdn | wfp | open | True | CC BY-IGO | success | 20261204T054012Z | 2001-01-01 00:00:00 | 2026-10-01 00:00:00 | 46934 | 30 |
-| wfp_ndvi_sdn | wfp | open | True | CC BY | success | 20261204T054037Z | 2002-07-01 00:00:00 | 2026-11-01 00:00:00 | 160857 | 10 |
-| wfp_rainfall_sdn | wfp | open | True | CC BY | success | 20261204T054021Z | 1981-01-01 00:00:00 | 2026-11-01 00:00:00 | 603900 | 10 |
+| wfp_food_prices_sdn | wfp | open | True | CC BY-IGO | success | 20261214T045648Z | 2001-01-01 00:00:00 | 2026-11-01 00:00:00 | 47299 | 30 |
+| wfp_ndvi_sdn | wfp | open | True | CC BY | success | 20261214T045711Z | 2002-07-01 00:00:00 | 2026-11-01 00:00:00 | 160857 | 10 |
+| wfp_rainfall_sdn | wfp | open | True | CC BY | success | 20261214T045656Z | 1981-01-01 00:00:00 | 2026-11-01 00:00:00 | 603900 | 10 |
 | wb_wdi_sdn | worldbank | open | True | CC BY 4.0 | success | 20261205T053757Z | 1960-01-01 00:00:00 | 2025-01-01 00:00:00 | 644 | 90 |
 
 ## Not run (disabled / credentials required)
@@ -63,6 +63,7 @@
 
 | dataset_id | status | n |
 |---|---|---|
+| asap_cropland_sdn | error | 2 |
 | asap_cropland_sdn | success | 1 |
 | cod_ab_sdn | success | 1 |
 | cod_ps_sdn | success | 1 |
@@ -70,22 +71,22 @@
 | faostat_fs_sdn | success | 1 |
 | faostat_qcl_sdn | success | 1 |
 | fewsnet_crop_production_sdn | success | 1 |
-| fewsnet_ipc_sdn | success | 1 |
-| hapi_conflict_events | success | 1 |
-| hapi_food_security | success | 1 |
+| fewsnet_ipc_sdn | success | 2 |
+| hapi_conflict_events | success | 2 |
+| hapi_food_security | success | 2 |
 | hapi_humanitarian_needs | success | 1 |
-| hapi_idps | success | 1 |
+| hapi_idps | success | 2 |
 | hapi_national_risk | success | 1 |
 | hapi_poverty | success | 1 |
 | hapi_refugees | success | 1 |
-| iom_dtm_sdn | success | 1 |
-| ipc_sdn | success | 1 |
+| iom_dtm_sdn | success | 2 |
+| ipc_sdn | success | 2 |
 | s3m_ii_sdn_2018 | success | 1 |
 | unicef_gam_caseload_sdn | success | 1 |
 | wb_wdi_sdn | success | 2 |
-| wfp_food_prices_sdn | success | 1 |
-| wfp_ndvi_sdn | success | 1 |
-| wfp_rainfall_sdn | success | 1 |
+| wfp_food_prices_sdn | success | 2 |
+| wfp_ndvi_sdn | success | 2 |
+| wfp_rainfall_sdn | success | 2 |
 
 ## Raw files (latest snapshot)
 
@@ -98,20 +99,20 @@
 | cod_ps_sdn | 20261204T053922Z | sdn_admpop_adm0_2024.csv | 923 | 4402cef93a4f6af2… | https://data.humdata.org/dataset/f4d30e65-a162-437a-a35d-d81b99723bd6/resource/f46869a8-8a6e-42b5-8b60-bffd27915571/download/sdn_admpop_adm0_2024.csv |
 | cod_ps_sdn | 20261204T053922Z | sdn_admpop_adm1_2024.csv | 8988 | 0019fd894df3a437… | https://data.humdata.org/dataset/f4d30e65-a162-437a-a35d-d81b99723bd6/resource/3002fea7-81c6-4781-b73c-00e4c41c52ac/download/sdn_admpop_adm1_2024.csv |
 | cod_ps_sdn | 20261204T053922Z | sdn_admpop_adm2_2024.csv | 74082 | de838817e6361c45… | https://data.humdata.org/dataset/f4d30e65-a162-437a-a35d-d81b99723bd6/resource/2c927242-2834-4735-a1f3-aeab692a240a/download/sdn_admpop_adm2_2024.csv |
-| ipc_sdn | 20261204T053946Z | ipc_sdn_area_long.csv | 2569367 | f67563eb5dceaf40… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/aa8cbcc4-0024-4016-91f6-dfe4ad8c9385/download/ipc_sdn_area_long.csv |
-| ipc_sdn | 20261204T053946Z | ipc_sdn_level1_long.csv | 230053 | e947d74c1843f602… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/fa5e4cae-fb61-48c7-aa7b-74fb10551f26/download/ipc_sdn_level1_long.csv |
-| ipc_sdn | 20261204T053946Z | ipc_sdn_national_long.csv | 11087 | 4f3902ed595a89c3… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/794f1edc-5456-4247-a7e6-fc830733e53e/download/ipc_sdn_national_long.csv |
-| ipc_sdn | 20261204T053946Z | ipc_sdn.geojson | 801966 | 94c9f2172b03fd30… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/34bc177a-344f-4894-837e-86fea689e3b5/download/ipc_sdn.geojson |
-| fewsnet_ipc_sdn | 20261204T054002Z | fewsnet_ipcphase_sd.csv | 6074689 | 9f126251a623edb7… | https://fdw.fews.net/api/ipcphase/ |
-| hapi_food_security | 20261204T054005Z | hdx_hapi_food_security_sdn.csv | 3215840 | 8ce8b92bf43eaf90… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/ea185f40-494e-4209-9cf0-caf436172da6/download/hdx_hapi_food_security_sdn.csv |
-| wfp_food_prices_sdn | 20261204T054012Z | wfp_food_prices_sdn.csv | 2964557 | 2cd174ed90449a2c… | https://data.humdata.org/dataset/369e003b-f0af-4e48-99d7-34fc85b44635/resource/8fea18b2-615f-4af5-9bd5-85cc31a25ffd/download/wfp_food_prices_sdn.csv |
-| wfp_food_prices_sdn | 20261204T054012Z | wfp_markets_sdn.csv | 5760 | b8938eb88ab922c0… | https://data.humdata.org/dataset/369e003b-f0af-4e48-99d7-34fc85b44635/resource/6bc993a6-0c4b-47bc-b757-af220aa5f00f/download/wfp_markets_sdn.csv |
-| wfp_rainfall_sdn | 20261204T054021Z | sdn-rainfall-subnat-full.csv | 36495469 | 345acc06e954150e… | https://data.humdata.org/dataset/139b7e9c-3c40-49e0-a44e-0eed6dad46d2/resource/e30c357b-05c3-44f1-97f1-1775726ce57c/download/sdn-rainfall-subnat-full.csv |
-| wfp_ndvi_sdn | 20261204T054037Z | sdn-ndvi-subnat-full.csv | 10910837 | 86c72afdce8425b4… | https://data.humdata.org/dataset/bd75b57a-96c9-4a06-a52e-e8c280e3b076/resource/83a096c9-f9c9-4710-8e36-d3700eb75866/download/sdn-ndvi-subnat-full.csv |
-| iom_dtm_sdn | 20261204T054048Z | sdn-iom-dtm-from-api-admin-0-to-2.csv | 10740265 | f7b3968f0d6a49a0… | https://data.humdata.org/dataset/0cd7f533-37cd-4b54-a7ba-994e7b36d272/resource/ca01bea5-8b89-4838-8cdc-37fec81be136/download/sdn-iom-dtm-from-api-admin-0-to-2.csv |
-| hapi_idps | 20261204T054057Z | hdx_hapi_idps_sdn.csv | 464 | b523b9b41e854671… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/17760c0d-ed8c-4fbc-a95f-53f104a5f3d2/download/hdx_hapi_idps_sdn.csv |
+| ipc_sdn | 20261214T045541Z | ipc_sdn_area_long.csv | 2569367 | f67563eb5dceaf40… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/aa8cbcc4-0024-4016-91f6-dfe4ad8c9385/download/ipc_sdn_area_long.csv |
+| ipc_sdn | 20261214T045541Z | ipc_sdn_level1_long.csv | 230053 | e947d74c1843f602… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/fa5e4cae-fb61-48c7-aa7b-74fb10551f26/download/ipc_sdn_level1_long.csv |
+| ipc_sdn | 20261214T045541Z | ipc_sdn_national_long.csv | 11087 | 4f3902ed595a89c3… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/794f1edc-5456-4247-a7e6-fc830733e53e/download/ipc_sdn_national_long.csv |
+| ipc_sdn | 20261214T045541Z | ipc_sdn.geojson | 801966 | 94c9f2172b03fd30… | https://data.humdata.org/dataset/d21ca2c3-6675-4463-bcb1-ff713c60fcb0/resource/34bc177a-344f-4894-837e-86fea689e3b5/download/ipc_sdn.geojson |
+| fewsnet_ipc_sdn | 20261214T045620Z | fewsnet_ipcphase_sd.csv | 6074689 | 9f126251a623edb7… | https://fdw.fews.net/api/ipcphase/ |
+| hapi_food_security | 20261214T045626Z | hdx_hapi_food_security_sdn.csv | 3215840 | 3be4a068f6de9970… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/ea185f40-494e-4209-9cf0-caf436172da6/download/hdx_hapi_food_security_sdn.csv |
+| wfp_food_prices_sdn | 20261214T045648Z | wfp_food_prices_sdn.csv | 2987886 | 67ef03cb2c26adfe… | https://data.humdata.org/dataset/369e003b-f0af-4e48-99d7-34fc85b44635/resource/8fea18b2-615f-4af5-9bd5-85cc31a25ffd/download/wfp_food_prices_sdn.csv |
+| wfp_food_prices_sdn | 20261214T045648Z | wfp_markets_sdn.csv | 5760 | b8938eb88ab922c0… | https://data.humdata.org/dataset/369e003b-f0af-4e48-99d7-34fc85b44635/resource/6bc993a6-0c4b-47bc-b757-af220aa5f00f/download/wfp_markets_sdn.csv |
+| wfp_rainfall_sdn | 20261214T045656Z | sdn-rainfall-subnat-full.csv | 36495469 | 345acc06e954150e… | https://data.humdata.org/dataset/139b7e9c-3c40-49e0-a44e-0eed6dad46d2/resource/e30c357b-05c3-44f1-97f1-1775726ce57c/download/sdn-rainfall-subnat-full.csv |
+| wfp_ndvi_sdn | 20261214T045711Z | sdn-ndvi-subnat-full.csv | 10910837 | 86c72afdce8425b4… | https://data.humdata.org/dataset/bd75b57a-96c9-4a06-a52e-e8c280e3b076/resource/83a096c9-f9c9-4710-8e36-d3700eb75866/download/sdn-ndvi-subnat-full.csv |
+| iom_dtm_sdn | 20261214T045721Z | sdn-iom-dtm-from-api-admin-0-to-2.csv | 10740265 | f7b3968f0d6a49a0… | https://data.humdata.org/dataset/0cd7f533-37cd-4b54-a7ba-994e7b36d272/resource/ca01bea5-8b89-4838-8cdc-37fec81be136/download/sdn-iom-dtm-from-api-admin-0-to-2.csv |
+| hapi_idps | 20261214T045731Z | hdx_hapi_idps_sdn.csv | 464 | b523b9b41e854671… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/17760c0d-ed8c-4fbc-a95f-53f104a5f3d2/download/hdx_hapi_idps_sdn.csv |
 | hapi_refugees | 20261204T054101Z | hdx_hapi_refugees_sdn.csv | 3923752 | 2671a53fffea3fe2… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/b3398d52-1ab2-426b-b2d4-148aec70f986/download/hdx_hapi_refugees_sdn.csv |
-| hapi_conflict_events | 20261204T054108Z | hdx_hapi_conflict_event_sdn.csv | 24775756 | 975a486e96a404aa… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/d6c17883-6ff8-455b-acbb-91011ac8c161/download/hdx_hapi_conflict_event_sdn.csv |
+| hapi_conflict_events | 20261214T045738Z | hdx_hapi_conflict_event_sdn.csv | 24844788 | 0b490cbd02eb2bb2… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/d6c17883-6ff8-455b-acbb-91011ac8c161/download/hdx_hapi_conflict_event_sdn.csv |
 | hapi_humanitarian_needs | 20261204T054131Z | hdx_hapi_humanitarian_needs_sdn.csv | 10715725 | 5129e953aea3ca91… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/b028496e-c210-4515-b24b-cb32ab76a8d7/download/hdx_hapi_humanitarian_needs_sdn.csv |
 | hapi_national_risk | 20261204T054154Z | hdx_hapi_national_risk_sdn.csv | 290 | 8e052ccf8783d720… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/62640929-8799-4265-b522-485fd928024a/download/hdx_hapi_national_risk_sdn.csv |
 | hapi_poverty | 20261204T054158Z | hdx_hapi_poverty_rate_sdn.csv | 2069 | 64564ede1b6011da… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/a4c2befa-f463-49b9-a1b4-eaf9a1a1320d/download/hdx_hapi_poverty_rate_sdn.csv |
@@ -178,7 +179,7 @@
 | s3m_ii_sdn_2018 | observed | observed | 1632 |
 | unicef_gam_caseload_sdn | planning_figure | observed | 1131 |
 | wb_wdi_sdn | observed | observed | 644 |
-| wfp_food_prices_sdn | observed | observed | 46934 |
+| wfp_food_prices_sdn | observed | observed | 47299 |
 | wfp_ndvi_sdn | derived | observed | 106872 |
 | wfp_ndvi_sdn | derived | partial_period | 366 |
 | wfp_ndvi_sdn | satellite_estimate | observed | 53436 |

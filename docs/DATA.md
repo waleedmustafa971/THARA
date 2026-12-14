@@ -143,6 +143,9 @@ Other tables: `data_sources`, `datasets`, `ingestion_runs`, `geo_units`, `geo_al
   were available (`inputs_available`, `data_completeness`).
 * **One explicit exception: event counts.** Inside ACLED's coverage window, a locality-month with no recorded event is
   0 events, because ACLED records events rather than reporting periods. Outside that window, conflict features stay missing.
+* **Unfinished months are excluded.** A conflict month that had not ended on the day the file was downloaded holds only
+  the events recorded so far; it is dropped at normalisation (quality check `unfinished_period_excluded`) rather than
+  read as a fall in conflict. It enters on the first refresh after the month ends.
 * The map draws no-data areas with a hatch pattern and the legend entry "No data — not zero".
 * Per-locality observation status ([generated/coverage.md](generated/coverage.md)): each domain counts as current
   if its latest observation is within its window (IPC 12, markets 3, rainfall 2, vegetation 2, conflict 2,

@@ -217,3 +217,27 @@ def test_schedule_time_and_backoff():
     assert next_daily_run("12:00", now) == datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
     assert [backoff_minutes(k, 15) for k in (1, 2, 3)] == [15, 30, 60]
     assert backoff_minutes(20, 15) == 360
+
+
+# ------------------------------------------------------------------ unfinished reporting periods
+def test_unfinished_month_is_dropped(monkeypatch):
+    from thara.normalize import common as C
+    from thara.normalize.datasets import drop_unfinished_periods
+    found = []
+    monkeypatch.setattr(C, "record_quality", lambda *a, **k: found.append(a))
+    df = pd.DataFrame({"reference_period_start": ["2026-11-01", "2026-12-01"],
+                       "reference_period_end": ["2026-11-30", "2026-12-31"], "events": [338, 27]})
+    out = drop_unfinished_periods(df, "2026-12-14T08:55:00+00:00", "hapi_conflict_events")
+    assert out.events.tolist() == [338]
+    assert found and "2026-12" in found[0][3]
+
+
+def test_month_ending_on_retrieval_day_is_dropped_and_finished_month_kept(monkeypatch):
+    from thara.normalize import common as C
+    from thara.normalize.datasets import drop_unfinished_periods
+    monkeypatch.setattr(C, "record_quality", lambda *a, **k: None)
+    df = pd.DataFrame({"reference_period_start": ["2026-11-01", "2026-12-01"],
+                       "reference_period_end": ["2026-11-30", "2026-12-31"], "events": [1, 2]})
+    assert drop_unfinished_periods(df, "2026-12-31T10:00:00Z", "x").events.tolist() == [1]
+    assert drop_unfinished_periods(df, "2027-01-01T00:30:00Z", "x").events.tolist() == [1, 2]
+    assert drop_unfinished_periods(df, None, "x").events.tolist() == [1, 2]

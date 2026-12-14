@@ -159,7 +159,8 @@ The bundle contains only the built site, `backend/thara`, the database and the f
 pipeline are never copied, and the bundle's `.vercelignore` excludes any `.env*` file. The runtime
 requirements (`deploy/vercel/requirements.txt`) leave out pyarrow and scikit-learn, which only the pipeline
 needs, to keep the function under Vercel's 500 MB limit. To publish new data, rerun the pipeline locally, then
-rebuild the bundle and deploy again. Check a deployment with
+rebuild the bundle and deploy again. The repository-root `vercel.json` turns off Vercel's automatic deploys on
+`git push`: the repository itself is not deployable, only the bundle is. Check a deployment with
 `THARA_BASE_URL=https://thara-vert.vercel.app npx playwright test`.
 
 ## Tests

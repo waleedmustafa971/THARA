@@ -77,7 +77,11 @@ def main() -> None:
         src = DATA / rel
         if not src.exists():
             raise SystemExit(f"missing {src}: run the pipeline first")
-        copy(src, OUT / "data" / rel); n += 1
+        if rel == "thara.duckdb":
+            compact_db(src, OUT / "data" / rel)
+        else:
+            copy(src, OUT / "data" / rel)
+        n += 1
     for pat in DATA_GLOBS:
         for src in sorted(DATA.glob(pat)):
             if src.is_file():
@@ -85,6 +89,32 @@ def main() -> None:
 
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file() and ".vercel" not in p.parts)
     print(f"bundle ready: {OUT}  ({n} data files, {size / 1e6:.0f} MB before dependencies)")
+
+
+def compact_db(src: Path, dst: Path) -> None:
+    """Write a compacted copy of the database: no free blocks left by pipeline rewrites.
+
+    Vercel refuses any single uploaded file over 100 MB. The working database keeps the space freed by
+    each refresh (94 MB -> 108 MB after one), while a fresh copy of the same tables is about 80 MB.
+    """
+    import duckdb
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.unlink(missing_ok=True)
+    con = duckdb.connect()
+    con.execute(f"ATTACH '{src.as_posix()}' AS src (READ_ONLY)")
+    con.execute(f"ATTACH '{dst.as_posix()}' AS dst")
+    con.execute("COPY FROM DATABASE src TO dst")
+    tables = [t for (t,) in con.execute("SELECT table_name FROM duckdb_tables() WHERE database_name='src'").fetchall()]
+    for t in tables:
+        a = con.execute(f'SELECT count(*) FROM src."{t}"').fetchone()[0]
+        b = con.execute(f'SELECT count(*) FROM dst."{t}"').fetchone()[0]
+        if a != b:
+            raise SystemExit(f"compacted copy differs in {t}: {a} vs {b} rows")
+    con.close()
+    mb = dst.stat().st_size / 1e6
+    print(f"database: {len(tables)} tables, {src.stat().st_size / 1e6:.0f} MB -> {mb:.0f} MB")
+    if mb >= 100:
+        raise SystemExit(f"{dst} is {mb:.0f} MB; Vercel's per-file upload limit is 100 MB")
 
 
 if __name__ == "__main__":

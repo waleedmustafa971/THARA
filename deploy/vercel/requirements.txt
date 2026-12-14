@@ -1,5 +1,5 @@
 # Runtime dependencies of the API only (the data pipeline is not deployed).
-fastapi==0.165.1
+fastapi==0.168.0
 starlette==1.10.0
 pydantic==2.14.4
 pandas==3.1.2

@@ -47,6 +47,7 @@ export default function MapPage() {
         </label>
         {meta && <NatureBadge nature={meta.data_nature === 'observed/derived' ? 'observed' : meta.data_nature} />}
         {meta?.analysis && <span className="small muted">{t('IPC analysis {analysis}', { analysis: analysisLabel(meta.analysis) })} · {ltr(meta.period)}</span>}
+        {meta?.period && !meta?.analysis && <span className="small muted">{t('Period {p}', { p: ltr(meta.period) })}</span>}
         {meta?.month && <span className="small muted">{t('Month {m}', { m: meta.month })}{meta.resolution ? ` · ${tx(meta.resolution)}` : ''}</span>}
         {meta?.target_period && <span className="small muted">{t('Target period from {d}', { d: meta.target_period })}</span>}
         {meta?.round && <span className="small muted">{t('IPC round {r} · {s} of {n} at p < 0.05 · {f} after FDR', { r: meta.round, s: meta.n_significant_p05, n: meta.n_tests, f: meta.n_significant_fdr })}</span>}

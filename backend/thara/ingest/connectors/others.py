@@ -1,4 +1,4 @@
-"""Non-HDX connectors: FEWS NET FDW, World Bank, FAOSTAT bulk, CHIRPS, and
+"""Non-HDX connectors: FEWS NET FDW, World Bank, FAOSTAT bulk, CHIRPS, Sudan Shahid, and
 credential-gated connectors (IPC API, ACLED API, NASA Earthdata).
 
 Credential-gated connectors never attempt access without credentials and never
@@ -291,3 +291,108 @@ class EarthdataConnector(_CredentialConnector):
                     files.append({"filename": fn, "url": href, **meta})
                     break
         return files, {}
+
+
+# --------------------------------------------------------------------------- Sudan Shahid (C4ADS / CIR)
+SHAHID_EXCLUDED_SOURCES = {"acled"}  # ACLED rows are ACLED's data, shown on the map under ACLED's licence to C4ADS
+
+
+def aggregate_shahid(features: list[dict], point_to_adm2) -> tuple[list[dict], dict]:
+    """Sudan Shahid GeoJSON features → incident counts per (month, admin2 p-code, source).
+
+    ``point_to_adm2(lons, lats)`` returns the admin2 p-code (or None) for each point. ACLED rows are dropped,
+    and coordinates, media links, descriptions, actors and the graphic-content level are never retained.
+    """
+    kept, n_excluded = [], 0
+    for f in features:
+        p = f.get("properties") or {}
+        src = str(p.get("source") or "").strip()
+        if src.lower() in SHAHID_EXCLUDED_SOURCES:
+            n_excluded += 1
+            continue
+        if str(p.get("isPublished", "True")).lower() == "false":
+            continue
+        coords = (f.get("geometry") or {}).get("coordinates") or [None, None]
+        kept.append((str(p.get("verifiedDate") or "")[:7], src, p.get("province"), coords[0], coords[1]))
+    pcodes = point_to_adm2([k[3] for k in kept], [k[4] for k in kept]) if kept else []
+    out: dict[tuple, dict] = {}
+    n_undated = 0
+    for (month, src, province, _, _), pc in zip(kept, pcodes):
+        if not re.fullmatch(r"\d{4}-\d{2}", month):
+            n_undated += 1
+            continue
+        # outside every locality polygon: keep the provider's state name so the row can still count at state level
+        k = (month, pc, None if pc else province, src)
+        o = out.setdefault(k, {"month": month, "adm2_pcode": pc, "province": k[2], "source": src, "incidents": 0})
+        o["incidents"] += 1
+    rows = list(out.values())
+    stats = {"features_total": len(features), "acled_rows_excluded": n_excluded, "incidents_kept": len(kept),
+             "incidents_undated": n_undated,
+             "incidents_outside_localities": sum(r["incidents"] for r in rows if not r["adm2_pcode"])}
+    return rows, stats
+
+
+def _adm2_point_lookup():
+    """Point-in-polygon against the COD-AB localities built by the geography stage."""
+    import geopandas as gpd
+    import pandas as pd
+    path = settings.processed_dir / "geo" / "sdn_adm2.geojson"
+    if not path.exists():
+        raise RuntimeError(f"{path} missing: build the geography stage before ingesting Sudan Shahid")
+    adm2 = gpd.read_file(path)[["adm2_pcode", "geometry"]]
+
+    def lookup(lons, lats):
+        pts = gpd.GeoDataFrame({"i": range(len(lons))},
+                               geometry=gpd.points_from_xy(pd.to_numeric(pd.Series(lons), errors="coerce"),
+                                                           pd.to_numeric(pd.Series(lats), errors="coerce")),
+                               crs=4326)
+        j = gpd.sjoin(pts, adm2, how="left", predicate="within").drop_duplicates("i").sort_values("i")
+        return [p if isinstance(p, str) else None for p in j.adm2_pcode]
+    return lookup
+
+
+class SudanShahidConnector(Connector):
+    """Sudan Shahid map (C4ADS with CIR and the Sudan Human Rights Hub): verified photo/video, satellite and
+    partner-network incidents. The map publishes all its records as one public GeoJSON file; there is no
+    documented API. THARA keeps only monthly counts per locality and source, and drops the ACLED rows."""
+
+    def _head(self):
+        with http.client() as c:
+            return c.head(self.spec.params["url"])
+
+    def check(self) -> CheckResult:
+        try:
+            r = self._head()
+            return CheckResult(self.spec.dataset_id, r.status_code == 200, "open",
+                               f"HEAD {r.status_code}, {r.headers.get('content-length')} bytes, "
+                               f"last modified {r.headers.get('last-modified')}", r.headers.get("etag"))
+        except Exception as e:
+            return CheckResult(self.spec.dataset_id, False, "open", f"{type(e).__name__}: {e}")
+
+    def remote_version(self) -> str | None:
+        r = self._head()
+        return r.headers.get("etag") if r.status_code == 200 else None
+
+    def _download(self, dest: Path):
+        import hashlib
+        import tempfile
+        url = self.spec.params["url"]
+        with tempfile.TemporaryDirectory() as tmp:  # the event-level file never enters the raw store
+            src = Path(tmp) / "events.geojson"
+            meta = http.download(url, src, timeout=600)
+            features = json.loads(src.read_text(encoding="utf-8")).get("features", [])
+        rows, stats = aggregate_shahid(features, _adm2_point_lookup())
+        if not rows:
+            raise RuntimeError("no non-ACLED incidents in the Sudan Shahid file")
+        fn = "sudan_shahid_adm2_month.json"
+        p = dest / fn
+        p.write_text(json.dumps(sorted(rows, key=lambda r: (r["month"], r["adm2_pcode"] or "", r["source"])),
+                                ensure_ascii=False), encoding="utf-8")
+        months = sorted(r["month"] for r in rows)
+        return [{"filename": fn, "url": url, "bytes": p.stat().st_size,
+                 "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+                 "upstream_sha256": meta.get("sha256"), "upstream_etag": meta.get("etag"),
+                 "upstream_last_modified": meta.get("last_modified"),
+                 "note": "aggregated to admin2-month per source in memory; ACLED rows, coordinates, media links, "
+                         "descriptions and actors are not stored"}], {**stats, "first_month": months[0],
+                                                                       "last_month": months[-1]}

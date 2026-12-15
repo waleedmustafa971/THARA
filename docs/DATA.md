@@ -18,6 +18,7 @@ observation periods) is regenerated from the database in
 | `iom_dtm_sdn` | IOM DTM via HDX | IDP figures by receiving locality and DTM operation | locality, state | IOM terms | 30 d | retrieved |
 | `hapi_idps` | OCHA HDX HAPI | IDPs (HAPI form) | locality | IOM | 30 d | retrieved, not normalised (IOM DTM file is primary) |
 | `hapi_conflict_events` | ACLED via HDX HAPI | **Aggregated** monthly events and fatalities by locality and event type | locality-month | ACLED terms (aggregates) | 14 d | retrieved |
+| `sudan_shahid_verified` | Sudan Shahid (C4ADS, CIR, Sudan Human Rights Hub) | Incidents documented by verified photos, videos, satellite images and partner reports, **counted** per locality-month and source; the map's ACLED rows are dropped | locality-month | no licence stated; attribution | 14 d | retrieved |
 | `hapi_refugees` | UNHCR via HAPI | Refugees and asylum seekers hosted in / originating from Sudan | country | CC BY-IGO | 90 d | retrieved |
 | `hapi_humanitarian_needs` | OCHA via HAPI | People in need (HNO) by sector | locality | various | 90 d | retrieved |
 | `hapi_national_risk` | INFORM via HAPI | National risk index | country | INFORM | 180 d | retrieved |
@@ -141,6 +142,7 @@ Other tables: `data_sources`, `datasets`, `ingestion_runs`, `geo_units`, `geo_al
 * No silent imputation. In model design matrices a missing feature is set to the training mean
   **and** a per-domain missingness indicator is added. Each prediction records which domains
   were available (`inputs_available`, `data_completeness`).
+* **Documented incidents (Sudan Shahid) are never zero-filled.** They count footage that was found and verified, so a locality-month without one is missing, not quiet. They feed no feature or model.
 * **One explicit exception: event counts.** Inside ACLED's coverage window, a locality-month with no recorded event is
   0 events, because ACLED records events rather than reporting periods. Outside that window, conflict features stay missing.
 * **Unfinished months are excluded.** A conflict month that had not ended on the day the file was downloaded holds only

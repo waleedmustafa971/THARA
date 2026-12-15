@@ -152,12 +152,47 @@ export function RegionPanel({ geoId, onClose }: { geoId: string; onClose?: () =>
             table={{ columns: [t('Month'), t('Events (6 m)')], rows: ind.map((x: J) => [x.month, x.conflict_events_6m]) }} />
         </Card>
       )}
+      <IncidentsCard rows={r.data.verified_incidents ?? []} />
       <Card title={t('Sources')}>
         <ul className="small" style={{ margin: 0, paddingInlineStart: 18 }}>
           {(r.data.sources ?? []).map((s: J) => <li key={s.dataset_id}><a href={s.original_url} target="_blank" rel="noreferrer">{s.name}</a> <span className="muted">({s.license})</span></li>)}
         </ul>
       </Card>
     </div>
+  )
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  'CIR Verified': 'CIR (verified open-source media)', 'Partner Data': 'C4ADS partner network', Satellite: 'Satellite imagery',
+  Testimony: 'Witness testimony', Anonymous: 'Anonymous report',
+}
+
+/** Sudan Shahid documented incidents for one locality: recent months and the split by source. */
+function IncidentsCard({ rows }: { rows: J[] }) {
+  const { t } = useLang()
+  if (!rows.length) return null
+  const lastMonth = String(rows[rows.length - 1].month).slice(0, 7)
+  const cutoff = new Date(`${lastMonth}-01`)
+  cutoff.setMonth(cutoff.getMonth() - 11)
+  const recent = rows.filter((x) => new Date(x.month) >= cutoff)
+  const total = rows.reduce((a, x) => a + (x.incidents ?? 0), 0)
+  return (
+    <Card title={t('Documented incidents')} sub={t('Verified photos, videos and satellite images (Sudan Shahid: CIR, C4ADS partners)')} right={<NatureBadge nature="observed" />}>
+      <dl className="kv">
+        <dt>{t('Since April 2023')}</dt><dd>{fmtInt(total)}</dd>
+        <dt>{t('Most recent')}</dt><dd>{lastMonth}</dd>
+      </dl>
+      {recent.length > 0 && (
+        <table className="data">
+          <thead><tr><th>{t('Month')}</th><th className="num">{t('Incidents')}</th><th>{t('Source')}</th></tr></thead>
+          <tbody>{[...recent].reverse().map((x) => (
+            <tr key={x.month}><td>{String(x.month).slice(0, 7)}</td><td className="num">{fmtInt(x.incidents)}</td>
+              <td className="small">{Object.entries(x.by_source ?? {}).map(([k, v]) => `${tx(SOURCE_LABEL[k] ?? k)} ${v}`).join(' · ')}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+      <p className="small muted">{t('A count of incidents someone filmed and CIR or a partner verified, not of all violence. Months without one are not shown and are not zero. ACLED events are excluded here; ACLED counts are in the conflict chart.')}</p>
+    </Card>
   )
 }
 

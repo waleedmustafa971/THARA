@@ -68,6 +68,11 @@ SOURCES: list[Source] = [
            "https://acleddata.com/", "mixed",
            "Event-level data requires registration & license acceptance; THARA uses only the "
            "public monthly admin-aggregated counts redistributed via HDX/HAPI."),
+    Source("shahid", "C4ADS, Centre for Information Resilience & Sudan Human Rights Hub", "Sudan Shahid map",
+           "https://sudanshahid.org/", "open",
+           "Verified photo/video, satellite and partner-network incidents since April 2023, published as one "
+           "public GeoJSON file (no documented API, no stated licence). The map also shows ACLED events; THARA "
+           "drops those rows."),
     Source("worldbank", "World Bank", "World Development Indicators",
            "https://data.worldbank.org/country/sudan", "open", "WDI API v2."),
     Source("chc", "Climate Hazards Center, UCSB", "CHIRPS precipitation",
@@ -193,6 +198,18 @@ DATASETS: list[DatasetSpec] = [
         "ACLED events aggregated by HDX to admin2-month.",
         "Reporting bias toward accessible/urban areas; fatality counts are conservative estimates. "
         "Event-level coordinates are intentionally not ingested.", 14, tags=["conflict"]),
+    DatasetSpec(
+        "sudan_shahid_verified", "shahid", "Sudan Shahid – verified incidents (CIR, partners, satellite)",
+        "sudan_shahid", {"url": "https://sudan-shahid-public.s3.us-east-1.amazonaws.com/events_su.geojson"},
+        "https://sudanshahid.org/", "No licence stated; attribution to C4ADS/CIR/HRH", "ADM2", "monthly",
+        ["incidents", "source"], "count",
+        "Photos, videos and satellite images of incidents, each located and checked by CIR or a C4ADS partner. "
+        "THARA places each incident in a locality by point-in-polygon and keeps only monthly counts per "
+        "locality and source.",
+        "A count of documented incidents, not of events: it follows how much footage is found and checked, "
+        "which fell sharply after 2024 and jumped in Sep 2024 with one partner batch. A month with no incidents "
+        "is not a quiet month. Not used by any model. ACLED rows on the map are excluded.",
+        14, sensitive=True, tags=["conflict"]),
     # ---------------- Humanitarian context ----------------
     DatasetSpec(
         "hapi_humanitarian_needs", "ocha", "HDX HAPI – Humanitarian needs (HNO) for Sudan", "hdx",

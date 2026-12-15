@@ -714,7 +714,60 @@ def normalize_hapi_conflict():
     return out, defs, {}
 
 
-HNO_STATUS = {"INN": "in_need", "TGT": "targeted", "AFF": "affected", "REA": "reached", "all": "population"}
+def normalize_sudan_shahid():
+    """Sudan Shahid documented incidents (connector output: counts per month × locality × source) → monthly
+    counts per locality, state and country, with the split by source in ``attributes``."""
+    did = "sudan_shahid_verified"
+    snap = _snap(did)
+    resolver = C.GeoResolver()
+    df = pd.DataFrame(json.loads(snap.files()[0].read_text(encoding="utf-8")))
+    retrieved = pd.Timestamp(snap.manifest["retrieved_at"]).strftime("%Y-%m")
+    unfinished = df.month >= retrieved
+    if unfinished.any():
+        C.record_quality(did, "unfinished_period_excluded", "info",
+                         f"Month(s) {', '.join(sorted(df[unfinished].month.unique()))} had not ended at retrieval; "
+                         "their incidents were excluded.", int(df[unfinished].incidents.sum()))
+    df = df[~unfinished].copy()
+    df["adm2_id"] = [p if isinstance(p, str) and p in resolver.valid else None for p in df.adm2_pcode]
+    # incidents placed outside every locality polygon fall back to the provider's state name
+    state_name = [re.sub(r"\s*\(.*\)\s*$", "", p) if isinstance(p, str) else None for p in df.province]
+    df["adm1_id"] = [resolver.units.loc[a2, "adm1_id"] if isinstance(a2, str) else resolver.adm1(s).geo_id
+                     for a2, s in zip(df.adm2_id, state_name)]
+    lost = df.adm1_id.isna()
+    if lost.any():
+        C.record_quality(did, "incident_not_located", "warning",
+                         "Incidents outside the locality polygons whose state name did not match a COD state; "
+                         "counted only in the national total.", int(df[lost].incidents.sum()))
+    if df.adm2_id.isna().any():
+        C.record_quality(did, "incident_state_only", "info",
+                         "Incidents outside the locality polygons (or without coordinates), placed by state name: "
+                         "counted at state and national level only.", int(df[df.adm2_id.isna()].incidents.sum()))
+    df["adm0_id"] = "SD"
+    frames = []
+    for lvl, col in (("adm2", "adm2_id"), ("adm1", "adm1_id"), ("adm0", "adm0_id")):
+        g = df[df[col].notna()].groupby([col, "month", "source"]).incidents.sum().unstack("source", fill_value=0)
+        total = g.sum(axis=1)
+        start = pd.to_datetime(g.index.get_level_values("month") + "-01")
+        frames.append(pd.DataFrame({
+            "indicator": "verified_incidents", "value": total.values.astype(float), "unit": "count",
+            "geographic_id": g.index.get_level_values(col),
+            "geographic_name": [resolver.name(x) or "Sudan" for x in g.index.get_level_values(col)],
+            "geographic_level": lvl, "geo_match_method": "point_in_polygon" if lvl == "adm2" else "pcode",
+            "observation_date": start, "reporting_period_start": start,
+            "reporting_period_end": start + pd.offsets.MonthEnd(0), "data_nature": C.OBSERVED,
+            "quality_score": 0.6,
+            "attributes": [{"by_source": {k: int(v) for k, v in r.items() if v}} for _, r in g.iterrows()]}))
+    out = C.build_observations(pd.concat(frames, ignore_index=True), did, snap)
+    defs = [ind("verified_incidents", "Documented incidents, verified media (Sudan Shahid: CIR, partners, satellite)",
+                "count", "conflict",
+                "Monthly count of incidents documented by photos, videos or satellite images that CIR or a C4ADS "
+                "partner located and checked. It follows how much footage is found and verified, not how much "
+                "violence there is: no incidents in a month does not mean no violence. ACLED rows excluded.",
+                True)]
+    return out, defs, {}
+
+
+HNO_STATUS = {"INN":"in_need", "TGT": "targeted", "AFF": "affected", "REA": "reached", "all": "population"}
 
 
 def normalize_hapi_hno():
@@ -959,6 +1012,7 @@ NORMALIZERS = {
     "wfp_ndvi_sdn": normalize_ndvi,
     "iom_dtm_sdn": normalize_dtm,
     "hapi_conflict_events": normalize_hapi_conflict,
+    "sudan_shahid_verified": normalize_sudan_shahid,
     "hapi_humanitarian_needs": normalize_hapi_hno,
     "wb_wdi_sdn": normalize_wdi,
 }

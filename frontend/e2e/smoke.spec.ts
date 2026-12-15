@@ -133,3 +133,22 @@ test('region panel shows child nutrition with its caveats', async ({ page }) => 
   await expect(page.getByText('Child nutrition')).toBeVisible()
   await expect(page.getByText(/planning caseloads \(estimates, not survey results/)).toBeVisible()
 })
+
+test('documented-incidents layer and locality card say they are not a measure of all violence', async ({ page }) => {
+  await page.goto('/map')
+  await page.getByLabel('Map layer').selectOption('verified_incidents')
+  await expect(page.getByText(/Grey means no documented incident, not no violence/)).toBeVisible()
+  await expect(page.getByText('Documented incidents, last 12 months')).toBeVisible()
+  await expect(page.getByText(/^Period \d{4}-\d{2} – \d{4}-\d{2}$/)).toBeVisible()
+  // open the locality with the most documented incidents from the famine-risk table
+  const layer = await (await page.request.get('http://localhost:8000/api/v1/map/layer/verified_incidents')).json()
+  const top = [...layer.values].sort((a: { value: number }, b: { value: number }) => b.value - a.value)[0].geo_id
+  const name = (await (await page.request.get(`http://localhost:8000/api/v1/regions/${top}`)).json()).unit.name_en
+  await page.goto('/famine-risk')
+  await expect(page.locator('table.data[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 })
+  await page.locator('table.data tbody tr', { hasText: name }).first().click()
+  const card = page.locator('.card', { hasText: 'Documented incidents' })
+  await expect(card).toBeVisible()
+  await expect(card.getByText(/ACLED events are excluded here/)).toBeVisible()
+  await card.screenshot({ path: 'test-results/incidents-card.png' })
+})

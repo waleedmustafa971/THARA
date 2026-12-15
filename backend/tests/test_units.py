@@ -130,6 +130,25 @@ def test_acled_aggregation_drops_event_rows():
     assert "event_date" not in agg[0]
 
 
+def test_shahid_aggregation_drops_acled_and_event_detail():
+    from thara.ingest.connectors.others import aggregate_shahid
+
+    def feat(src, date, lon, lat, province="North Darfur"):
+        return {"geometry": {"type": "Point", "coordinates": [lon, lat]},
+                "properties": {"source": src, "verifiedDate": date, "province": province, "isPublished": "True",
+                               "url": "https://x.com/p/1", "description": "graphic detail", "actor": "['RSF']"}}
+
+    feats = [feat("CIR Verified", "2025-03-04T00:00:00", 25.3, 13.6), feat("CIR Verified", "2025-03-20T00:00:00", 25.3, 13.6),
+             feat("Satellite", "2025-03-21T00:00:00", 25.3, 13.6), feat("ACLED", "2025-03-05T00:00:00", 25.3, 13.6),
+             feat("Partner Data", "2025-04-01T00:00:00", 40.0, 30.0, "Kassala (ولاية كسلا)")]
+    rows, stats = aggregate_shahid(feats, lambda lons, lats: ["SD06001" if lon < 30 else None for lon in lons])
+    assert sorted((r["month"], r["adm2_pcode"], r["province"], r["source"], r["incidents"]) for r in rows) == [
+        ("2025-03", "SD06001", None, "CIR Verified", 2), ("2025-03", "SD06001", None, "Satellite", 1),
+        ("2025-04", None, "Kassala (ولاية كسلا)", "Partner Data", 1)]
+    assert stats["acled_rows_excluded"] == 1 and stats["incidents_outside_localities"] == 1
+    assert all(set(r) == {"month", "adm2_pcode", "province", "source", "incidents"} for r in rows)
+
+
 def _grid(n):
     W = np.zeros((n * n, n * n))
     for r in range(n):

@@ -9,6 +9,7 @@ from thara.ingest.connectors.others import (
     FewsNetCropConnector,
     FewsNetFDWConnector,
     IPCApiConnector,
+    SudanShahidConnector,
     WorldBankConnector,
 )
 from thara.registry.sources import DatasetSpec
@@ -24,6 +25,7 @@ CONNECTORS: dict[str, type[Connector]] = {
     "ipc_api": IPCApiConnector,
     "acled_api": AcledApiConnector,
     "earthdata": EarthdataConnector,
+    "sudan_shahid": SudanShahidConnector,
 }
 
 

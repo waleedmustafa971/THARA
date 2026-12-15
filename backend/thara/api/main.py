@@ -487,6 +487,7 @@ LAYERS = {
     "displacement": "IDPs as share of baseline population",
     "crop_vegetation": "Cropland vegetation, main-season FPAR anomaly (z-score, JRC ASAP)",
     "wasting_2018": "Child wasting (WHZ < −2), S3M II 2018 survey — pre-war baseline",
+    "verified_incidents": "Documented incidents, verified media — last 12 months (Sudan Shahid)",
     "lisa_level": "Spatial clusters (LISA) of IPC Phase 3+ share — latest round",
     "lisa_change": "Spatial clusters (LISA) of change in Phase 3+ share — latest round",
     "coverage": "Data coverage status",
@@ -546,6 +547,22 @@ def map_layer(layer: str):
                     period="2018", resolution="locality (2018 names matched to current p-codes)",
                     note="Measured in 2018, before the April 2023 war. It shows where wasting was already high, "
                          "not current nutrition status. Localities not surveyed or not matched are grey.")
+    elif layer == "verified_incidents":
+        end = q("""SELECT max(reporting_period_start) m FROM observations
+                   WHERE dataset_id='sudan_shahid_verified' AND geographic_level='adm2'""").m[0]
+        if end is None or pd.isna(end):
+            raise HTTPException(503, "Sudan Shahid data not ingested yet; run the ingest and normalize stages")
+        start = (pd.Timestamp(end) - pd.DateOffset(months=11)).date()
+        vals = q("""SELECT geographic_id geo_id, sum(value) value FROM observations
+                    WHERE dataset_id='sudan_shahid_verified' AND geographic_level='adm2'
+                    AND reporting_period_start BETWEEN ? AND ? GROUP BY 1""", [start, end])
+        meta.update(period=f"{start:%Y-%m} – {pd.Timestamp(end):%Y-%m}", data_nature="observed",
+                    source="Sudan Shahid (C4ADS, CIR, Sudan Human Rights Hub); ACLED rows excluded",
+                    resolution="locality",
+                    note="Incidents seen in photos, videos or satellite images that CIR or a C4ADS partner located "
+                         "and checked. The count follows how much footage is found and verified, not how much "
+                         "violence there is, and it has fallen sharply since 2024. Grey means no documented "
+                         "incident, not no violence.")
     elif layer in ("env_stress", "rainfall", "prices", "displacement", "crop_vegetation"):
         col = {"env_stress": None, "rainfall": "rain_season_pct", "prices": "sorghum_price_yoy",
                "displacement": "idp_share", "crop_vegetation": "fpar_crop_season_z"}[layer]
@@ -617,6 +634,10 @@ def region(geo_id: str):
                             json_extract(attributes,'$.ci95_high')::DOUBLE ci95_high
                      FROM observations WHERE dataset_id IN ('s3m_ii_sdn_2018','unicef_gam_caseload_sdn')
                      AND geographic_id=? ORDER BY dataset_id, indicator, ps""", [geo_id])
+    incidents = q("""SELECT reporting_period_start AS month, value AS incidents,
+                            json_extract(attributes,'$.by_source') AS by_source
+                     FROM observations WHERE dataset_id='sudan_shahid_verified' AND geographic_id=?
+                     ORDER BY month""", [geo_id])
     from thara.quality.checks import locality_coverage
     cov = locality_coverage()
     cov = cov[cov.geo_id == geo_id]
@@ -624,11 +645,13 @@ def region(geo_id: str):
             "fewsnet_worst_subunit_phase": records(fews),
             "forecasts": records(preds, ("probabilities", "contributions", "inputs_available")),
             "indicators": records(feats), "nutrition": records(nutrition),
+            "verified_incidents": records(incidents, ("by_source",)),
             "coverage": records(cov)[0] if len(cov) else None,
             "sources": records(q("SELECT dataset_id, name, original_url, license FROM datasets WHERE dataset_id IN "
                                  "('ipc_sdn','fewsnet_ipc_sdn','wfp_rainfall_sdn','wfp_ndvi_sdn','hapi_conflict_events',"
                                  "'iom_dtm_sdn','wfp_food_prices_sdn','cod_ps_sdn','asap_cropland_sdn',"
-                                 "'fewsnet_crop_production_sdn','s3m_ii_sdn_2018','unicef_gam_caseload_sdn')")),
+                                 "'fewsnet_crop_production_sdn','s3m_ii_sdn_2018','unicef_gam_caseload_sdn',"
+                                 "'sudan_shahid_verified')")),
             "disclaimer": DISCLAIMER}
 
 

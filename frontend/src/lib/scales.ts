@@ -71,6 +71,9 @@ export function scaleFor(layer: string, t: Tokens): Scale {
       // WHO/UNICEF 2018 prevalence thresholds for wasting
       return binned([2.5, 5, 10, 15], t.seq, [tr('< 2.5% (very low)'), tr('2.5–5% (low)'), tr('5–10% (medium)'), tr('10–15% (high)'), tr('≥ 15% (very high)')],
         tr('Child wasting (WHZ < −2), 2018'), (v) => (num(v) === null ? tr('not surveyed / not matched') : `${(v as number).toFixed(1)}%`))
+    case 'verified_incidents':
+      return binned([2, 5, 10, 25], t.seq, ['1', '2–4', '5–9', '10–24', '≥ 25'],
+        tr('Documented incidents, last 12 months'), (v) => (num(v) === null ? tr('none documented (not the same as none)') : String(v)))
     case 'lisa_level':
     case 'lisa_change': {
       const lvl = layer === 'lisa_level'

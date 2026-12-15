@@ -36,7 +36,7 @@ def test_limit_is_capped(api):
 
 
 @pytest.mark.parametrize("layer", ["ipc_official", "model_risk", "rainfall", "coverage", "lisa_change", "lisa_level",
-                                   "crop_vegetation", "wasting_2018"])
+                                   "crop_vegetation", "wasting_2018", "verified_incidents"])
 def test_map_layers_carry_data_nature(api, layer):
     j = api.get(f"/api/v1/map/layer/{layer}").json()
     assert j["data_nature"]
@@ -126,6 +126,19 @@ def test_wasting_layer_is_labelled_pre_war_with_intervals(api):
     j = api.get("/api/v1/map/layer/wasting_2018").json()
     assert j["period"] == "2018" and "before the April 2023 war" in j["note"]
     assert all(v["ci95_low"] <= v["value"] <= v["ci95_high"] for v in j["values"])
+
+
+def test_verified_incidents_layer_counts_documented_incidents_without_zeros(api):
+    j = api.get("/api/v1/map/layer/verified_incidents").json()
+    assert "ACLED rows excluded" in j["source"] and "not no violence" in j["note"]
+    assert all(v["value"] >= 1 for v in j["values"])  # localities without a documented incident carry no value
+
+
+def test_region_lists_documented_incidents_with_source_split(api):
+    geo = api.get("/api/v1/map/layer/verified_incidents").json()["values"][0]["geo_id"]
+    j = api.get(f"/api/v1/regions/{geo}").json()
+    assert j["verified_incidents"] and all(sum(r["by_source"].values()) == r["incidents"] for r in j["verified_incidents"])
+    assert any(s["dataset_id"] == "sudan_shahid_verified" for s in j["sources"])
 
 
 def test_agriculture_endpoint_has_state_production_and_mask_comparison(api):

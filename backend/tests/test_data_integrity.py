@@ -71,9 +71,23 @@ def test_ipc_targets_have_no_zero_from_unanalysed_units():
 def test_no_event_coordinates_stored():
     cols = {r[0] for r in q("SELECT column_name FROM information_schema.columns WHERE table_name='observations'")}
     assert not ({"latitude", "longitude", "lat", "lon"} & cols)
-    leaked = q("""SELECT count(*) FROM observations WHERE dataset_id IN ('hapi_conflict_events','acled_events')
+    leaked = q("""SELECT count(*) FROM observations WHERE dataset_id IN ('hapi_conflict_events','acled_events','sudan_shahid_verified')
                   AND (attributes LIKE '%latitude%' OR attributes LIKE '%longitude%')""")[0][0]
     assert leaked == 0
+
+
+def test_sudan_shahid_snapshot_holds_only_aggregates_without_acled():
+    from thara.storage import raw
+    s = raw.latest_snapshot("sudan_shahid_verified")
+    if s is None:
+        pytest.skip("Sudan Shahid not ingested")
+    rows = json.loads(s.files()[0].read_text(encoding="utf-8"))
+    assert rows and set(rows[0]) == {"month", "adm2_pcode", "province", "source", "incidents"}
+    assert not any(r["source"].lower() == "acled" for r in rows)
+    # every incident is counted once nationally, whether or not it fell inside a locality
+    total = q("""SELECT sum(value) FROM observations WHERE dataset_id='sudan_shahid_verified'
+                 AND geographic_level='adm0'""")[0][0]
+    assert total == sum(r["incidents"] for r in rows if r["month"] < s.manifest["retrieved_at"][:7])
 
 
 def test_credentialed_sources_are_optional_and_documented():

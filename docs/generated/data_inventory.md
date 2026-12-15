@@ -1,4 +1,4 @@
-# Data inventory (generated 2026-12-14T05:12:51+00:00)
+# Data inventory (generated 2026-12-15T04:51:14+00:00)
 
 ## Sources
 
@@ -11,6 +11,7 @@
 | ocha | UN OCHA | Common Operational Datasets & HDX HAPI | https://data.humdata.org/ | open | COD-AB boundaries, COD-PS population, HAPI exports. |
 | iom | International Organization for Migration | Displacement Tracking Matrix | https://dtm.iom.int/sudan | open | DTM admin 0-2 aggregates via HDX. |
 | acled | ACLED | Armed Conflict Location & Event Data | https://acleddata.com/ | mixed | Event-level data requires registration & license acceptance; THARA uses only the public monthly admin-aggregated counts redistributed via HDX/HAPI. |
+| shahid | C4ADS, Centre for Information Resilience & Sudan Human Rights Hub | Sudan Shahid map | https://sudanshahid.org/ | open | Verified photo/video, satellite and partner-network incidents since April 2023, published as one public GeoJSON file (no documented API, no stated licence). The map also shows ACLED events; THARA drops those rows. |
 | worldbank | World Bank | World Development Indicators | https://data.worldbank.org/country/sudan | open | WDI API v2. |
 | chc | Climate Hazards Center, UCSB | CHIRPS precipitation | https://www.chc.ucsb.edu/data/chirps | open | Raw rasters; WFP admin2 aggregates used by default. |
 | nasa | NASA Earthdata | GPM IMERG / MODIS | https://www.earthdata.nasa.gov/ | credentials | Requires Earthdata Login token. |
@@ -43,6 +44,7 @@
 | hapi_national_risk | ocha | open | True | INFORM | success | 20261204T054154Z | 2025-01-01 00:00:00 | 2025-01-01 00:00:00 | 5 | 180 |
 | hapi_poverty | ocha | open | True | OPHI | success | 20261204T054158Z | 2010-01-01 00:00:00 | 2014-01-01 00:00:00 | 100 | 365 |
 | hapi_refugees | ocha | open | True | CC BY-IGO (UNHCR) | success | 20261204T054101Z | 2001-01-01 00:00:00 | 2025-01-01 00:00:00 | 132 | 90 |
+| sudan_shahid_verified | shahid | open | True | No licence stated; attribution to C4ADS/CIR/HRH | success | 20261215T043441Z | 2023-04-01 00:00:00 | 2026-08-01 00:00:00 | 909 | 14 |
 | s3m_ii_sdn_2018 | unicef | open | True | CC0 | success | 20261205T053753Z | 2018-01-01 00:00:00 | 2018-01-01 00:00:00 | 1632 | 3650 |
 | unicef_gam_caseload_sdn | unicef | open | True | CC BY | success | 20261205T053746Z | 2022-01-01 00:00:00 | 2025-01-01 00:00:00 | 1131 | 180 |
 | wfp_food_prices_sdn | wfp | open | True | CC BY-IGO | success | 20261214T045648Z | 2001-01-01 00:00:00 | 2026-11-01 00:00:00 | 47299 | 30 |
@@ -82,6 +84,7 @@
 | iom_dtm_sdn | success | 2 |
 | ipc_sdn | success | 2 |
 | s3m_ii_sdn_2018 | success | 1 |
+| sudan_shahid_verified | success | 1 |
 | unicef_gam_caseload_sdn | success | 1 |
 | wb_wdi_sdn | success | 2 |
 | wfp_food_prices_sdn | success | 2 |
@@ -113,6 +116,7 @@
 | hapi_idps | 20261214T045731Z | hdx_hapi_idps_sdn.csv | 464 | b523b9b41e854671… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/17760c0d-ed8c-4fbc-a95f-53f104a5f3d2/download/hdx_hapi_idps_sdn.csv |
 | hapi_refugees | 20261204T054101Z | hdx_hapi_refugees_sdn.csv | 3923752 | 2671a53fffea3fe2… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/b3398d52-1ab2-426b-b2d4-148aec70f986/download/hdx_hapi_refugees_sdn.csv |
 | hapi_conflict_events | 20261214T045738Z | hdx_hapi_conflict_event_sdn.csv | 24844788 | 0b490cbd02eb2bb2… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/d6c17883-6ff8-455b-acbb-91011ac8c161/download/hdx_hapi_conflict_event_sdn.csv |
+| sudan_shahid_verified | 20261215T043441Z | sudan_shahid_adm2_month.json | 76364 | 969811c7368cbb89… | https://sudan-shahid-public.s3.us-east-1.amazonaws.com/events_su.geojson |
 | hapi_humanitarian_needs | 20261204T054131Z | hdx_hapi_humanitarian_needs_sdn.csv | 10715725 | 5129e953aea3ca91… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/b028496e-c210-4515-b24b-cb32ab76a8d7/download/hdx_hapi_humanitarian_needs_sdn.csv |
 | hapi_national_risk | 20261204T054154Z | hdx_hapi_national_risk_sdn.csv | 290 | 8e052ccf8783d720… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/62640929-8799-4265-b522-485fd928024a/download/hdx_hapi_national_risk_sdn.csv |
 | hapi_poverty | 20261204T054158Z | hdx_hapi_poverty_rate_sdn.csv | 2069 | 64564ede1b6011da… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/a4c2befa-f463-49b9-a1b4-eaf9a1a1320d/download/hdx_hapi_poverty_rate_sdn.csv |
@@ -177,6 +181,7 @@
 | ipc_sdn | official_projection | not_analysed | 4269 |
 | ipc_sdn | official_projection | observed | 35204 |
 | s3m_ii_sdn_2018 | observed | observed | 1632 |
+| sudan_shahid_verified | observed | observed | 909 |
 | unicef_gam_caseload_sdn | planning_figure | observed | 1131 |
 | wb_wdi_sdn | observed | observed | 644 |
 | wfp_food_prices_sdn | observed | observed | 47299 |

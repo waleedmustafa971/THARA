@@ -32,6 +32,12 @@ and the Playwright suite).
 * **No precise event locations.** Conflict data comes from ACLED's public locality-month aggregates (via HDX HAPI). The
   optional ACLED connector aggregates event points to locality-month **before storage** and drops coordinates. The observation
   schema has no coordinate columns, and a test asserts that no conflict observation carries coordinates in its attributes.
+* **Health and access data are aggregates only.** HeiGIT's accessibility indicators are derived from OpenStreetMap
+  facilities and roads, but THARA ingests only the per-locality population shares within each travel-time band,
+  never facility points or routes. Insecurity Insight publishes state and month only; OCHA 3W rows are reduced to
+  counts of organisations per locality-month and cluster group, and organisation names are not stored.
+* **Access signals are not forecasts.** Model I counts warning signals with thresholds fixed in advance. No public
+  series measures health or humanitarian access, so it cannot be validated as a forecast and is labelled `derived`.
 * **The aid optimiser uses only hypothetical logistics** (a user-set hub, costs and accessible fractions). It does not
   produce routes.
 * The only point locations THARA returns are **WFP's published market locations** (`/markets/prices`). They are public

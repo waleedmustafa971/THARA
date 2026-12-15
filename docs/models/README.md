@@ -8,6 +8,7 @@
 | [D](model_d_environment.md) | Environmental stress and lags | z-score index, lag correlations with bootstrap CIs | analysis | n/a: associations are weak |
 | [E](model_e_prices.md) | Staple price forecasting, composition-adjusted index, reporting-gap analysis | naive, seasonal naive, damped ETS, SARIMA; conformal intervals; market fixed effects | primary per commodity | only millet (SARIMA, small gain) |
 | [F](model_f_displacement.md) | Displacement pressure and vulnerability | percentile-rank composite index | analysis (descriptive) | n/a: no predictive association found |
+| [I](model_i_access_watch.md) | Health and humanitarian access watch (questions 4–5) | count of five warning signals, fixed thresholds | analysis (descriptive) | n/a: no access outcome to validate against |
 | [G](model_g_optimisation.md) | Aid allocation | linear programme (HiGHS), efficiency or max-min equity | hypothetical | n/a |
 | [H](model_h_scenarios.md) | Scenario simulation | Monte Carlo through Model B's posterior | hypothetical | n/a |
 

@@ -1,5 +1,5 @@
 from thara.ingest.connectors.base import Connector
-from thara.ingest.connectors.hdx import HDXConnector
+from thara.ingest.connectors.hdx import HDXConnector, OchaThreeWConnector
 from thara.ingest.connectors.others import (
     AcledApiConnector,
     AsapConnector,
@@ -16,6 +16,7 @@ from thara.registry.sources import DatasetSpec
 
 CONNECTORS: dict[str, type[Connector]] = {
     "hdx": HDXConnector,
+    "ocha_3w": OchaThreeWConnector,
     "fewsnet_fdw": FewsNetFDWConnector,
     "fewsnet_crop": FewsNetCropConnector,
     "asap": AsapConnector,

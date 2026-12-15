@@ -81,6 +81,7 @@ def run_models(force_retrain: bool = False) -> dict:
     analytics.model_c_spatial(panel)
     analytics.model_d_environment(panel, monthly)
     analytics.model_f_displacement(monthly, panel)
+    analytics.model_i_access_watch(monthly, panel)
     return out
 
 

@@ -236,3 +236,88 @@ def model_f_displacement(monthly: pd.DataFrame, panel: pd.DataFrame) -> pd.DataF
         validation_strategy=f"Spearman(log1p idp_share, Δ Phase3+) = {rho:.3f} (p={pv:.3g}, n={len(p)})",
         horizon="n/a", notes="COD-PS baseline predates 2023 displacement; idp_share > 1 is possible in receiving areas.")
     return out
+
+
+# ----------------------------------------------------------------- MODEL I: health and humanitarian access watch
+MODEL_I_VERSION = "1.0.0"
+# Each signal: (feature, test, label shown to users). Thresholds are round numbers chosen in advance and
+# documented, not tuned: there is no outcome series for "health access" or "humanitarian access" to tune on.
+ACCESS_SIGNALS = {
+    "partners_falling": ("partners_change_6m", lambda v: v <= np.log(0.7),
+                         "Organisations reporting activity fell by 30% or more (last 3 months vs the 6 before)"),
+    "no_health_partner": ("partners_health_3m_max", lambda v: v == 0,
+                          "No organisation reported health activities in any of the last 3 months"),
+    "health_attacks_rising": ("health_attacks_rising", lambda v: v == 1,
+                              "Reported attacks on health care in the state are rising (≥ 3 in 6 months, more than "
+                              "the 6 months before)"),
+    "aid_workers_attacked": ("aid_incidents_6m", lambda v: v >= 2,
+                             "Two or more reported incidents against aid workers in the state in 6 months"),
+    "far_from_hospital": ("hospital_access_60min_share", lambda v: v < 0.25,
+                          "Under a quarter of people live within an hour's drive of a hospital (pre-war road and "
+                          "facility map)"),
+}
+
+
+def access_watch_frame(monthly: pd.DataFrame) -> pd.DataFrame:
+    """Latest value of each access signal per locality, the month it refers to, and the flags it raises."""
+    m = monthly.sort_values(["geo_id", "month"]).copy()
+    g = m.groupby("geo_id")
+    m["partners_health_3m_max"] = g.partners_health.transform(lambda v: v.rolling(3, min_periods=3).max())
+    m["health_attacks_rising"] = np.where(m.health_attacks_6m.isna() | m.health_attacks_change_6m.isna(), np.nan,
+                                          ((m.health_attacks_6m >= 3) & (m.health_attacks_change_6m > 0)).astype(float))
+    rows = []
+    for geo, gd in m.groupby("geo_id"):
+        r = {"geo_id": geo, "adm1_id": gd.adm1_id.iloc[0], "name_en": gd.name_en.iloc[0]}
+        flags, n_obs = [], 0
+        for key, (col, test, _) in ACCESS_SIGNALS.items():
+            s = gd[["month", col]].dropna()
+            if s.empty:
+                r[key], r[f"{key}_value"], r[f"{key}_month"] = None, None, None
+                continue
+            v, mo = float(s[col].iloc[-1]), s.month.iloc[-1]
+            n_obs += 1
+            hit = bool(test(v))
+            r[key], r[f"{key}_value"], r[f"{key}_month"] = hit, v, mo
+            if hit:
+                flags.append(key)
+        r["n_flags"], r["n_signals_observed"] = len(flags), n_obs
+        r["flags"] = ",".join(flags)
+        rows.append(r)
+    out = pd.DataFrame(rows)
+    out["watch_level"] = np.select([out.n_signals_observed < 3, out.n_flags >= 3, out.n_flags == 2],
+                                   ["insufficient evidence", "high", "watch"], "low")
+    return out
+
+
+def model_i_access_watch(monthly: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFrame:
+    """MODEL I – health and humanitarian access watch (THARA questions 4 and 5). A transparent flag count, not a
+    forecast. As a check, the same flags computed at each IPC issue month are compared with the following
+    change in the Phase 3+ share; with 3W data only from 2024 that check rests on two or three rounds."""
+    out = access_watch_frame(monthly)
+    reg.store_artifact("model_i_access_watch", out)
+    # association check: flag count at issue month vs change in Phase 3+ share at the next IPC analysis
+    chk = []
+    for issue, grp in panel.dropna(subset=["lag_phase3plus_share"]).groupby("issue_month"):
+        hist = monthly[monthly.month <= issue]
+        w = access_watch_frame(hist)
+        j = grp.merge(w[["geo_id", "n_flags", "n_signals_observed"]], on="geo_id")
+        j = j[j.n_signals_observed >= 3]
+        if len(j):
+            chk.append(j.assign(delta=j.phase3plus_share - j.lag_phase3plus_share))
+    if chk:
+        c = pd.concat(chk)
+        rho, pv = stats.spearmanr(c.n_flags, c.delta)
+        val = (f"Spearman(flag count at issue month, Δ Phase 3+ share at next IPC analysis) = {rho:.3f} "
+               f"(p={pv:.3g}, n={len(c)}, rounds={c['round'].nunique()})")
+    else:
+        val = "No IPC round with at least three observed signals at its issue month: association not testable."
+    reg.register_model(
+        "model_i_access_watch", MODEL_I_VERSION, "Model I – health and humanitarian access watch", "descriptive_index",
+        status="analysis", research_grade="experimental",
+        datasets=["ocha_3w_sdn", "insecurity_insight_sdn", "heigit_health_access_sdn"], hyperparameters={
+            k: v[2] for k, v in ACCESS_SIGNALS.items()}, seed=SEED, training_period="latest", n_train=len(out),
+        target="count of access warning signals (0-5)", features=[v[0] for v in ACCESS_SIGNALS.values()],
+        validation_strategy=val, horizon="n/a (current signals)",
+        notes="Thresholds fixed in advance, not tuned. Partner counts reflect reporting as well as presence; "
+              "attack counts are reported incidents per state; hospital access is a pre-war potential measure.")
+    return out

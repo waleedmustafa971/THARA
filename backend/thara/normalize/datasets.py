@@ -1032,7 +1032,8 @@ def upsert_indicators(defs: list[dict]) -> None:
 
 def all_normalizers() -> dict:
     from thara.normalize.agri_nutrition import NORMALIZERS as AGRI_NUTRITION  # imports helpers from this module
-    return {**NORMALIZERS, **AGRI_NUTRITION}
+    from thara.normalize.health_access import NORMALIZERS as HEALTH_ACCESS
+    return {**NORMALIZERS, **AGRI_NUTRITION, **HEALTH_ACCESS}
 
 
 def run_normalization(only: list[str] | None = None) -> list[dict]:

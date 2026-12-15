@@ -93,6 +93,87 @@ def cereal_production_feature(units: pd.DataFrame, months: pd.DatetimeIndex) -> 
     return out[["geo_id", "month"] + cols]
 
 
+II_FEATURES = {"ii_health_care_attacks": "health_attacks", "ii_aid_worker_incidents": "aid_incidents",
+               "ii_water_system_incidents": "water_incidents", "ii_food_system_incidents": "food_system_incidents"}
+PARTNER_FEATURES = {"partners_all": "partners_all", "partners_health": "partners_health",
+                    "partners_wash": "partners_wash", "partners_nutrition": "partners_nutrition",
+                    "partners_food_security": "partners_food_security"}
+HEALTH_ACCESS_COLS = (["health_attacks_6m", "health_attacks_change_6m", "aid_incidents_6m", "water_incidents_6m",
+                       "food_system_incidents_6m"] + list(PARTNER_FEATURES.values())
+                      + ["partners_change_6m", "partners_health_change_6m", "hospital_access_60min_share",
+                         "phc_access_60min_share", "population_worldpop", "worldpop_to_codps"])
+
+
+def _state_incident_features(units: pd.DataFrame, months: pd.DatetimeIndex) -> pd.DataFrame:
+    """Insecurity Insight incidents per state-month → 6-month sums broadcast to the state's localities.
+    Inside each indicator's coverage window a state-month without a report counts as 0 reported incidents
+    (the database records incidents, not reporting periods); outside it the feature is missing."""
+    full = pd.date_range(months[0] - pd.DateOffset(months=12), months[-1], freq="MS")
+    states = units.adm1_id.dropna().unique()
+    grid = pd.MultiIndex.from_product([states, full], names=["adm1_id", "month"]).to_frame(index=False)
+    d = _q("""SELECT geographic_id adm1_id, observation_date AS month, indicator, value FROM observations
+              WHERE dataset_id='insecurity_insight_sdn' AND geographic_level='adm1'""")
+    nat = _q("""SELECT indicator, min(observation_date) a, max(observation_date) b FROM observations
+                WHERE dataset_id='insecurity_insight_sdn' AND geographic_level='adm0' GROUP BY 1""")
+    out = grid.copy()
+    for src, name in II_FEATURES.items():
+        w = nat[nat.indicator == src]
+        if w.empty:
+            out[f"{name}_6m"] = np.nan
+            continue
+        a, b = _month(w.a).iloc[0], _month(w.b).iloc[0]
+        x = d[d.indicator == src].assign(month=lambda t: _month(t.month))
+        g = grid.merge(x[["adm1_id", "month", "value"]], on=["adm1_id", "month"], how="left")
+        inside = (g.month >= a) & (g.month <= b)
+        g["value"] = g.value.where(g.value.notna() | ~inside, 0.0)
+        g = g.sort_values(["adm1_id", "month"])
+        r6 = g.groupby("adm1_id").value.transform(lambda v: v.rolling(6, min_periods=6).sum())
+        out = out.merge(g.assign(**{f"{name}_6m": r6})[["adm1_id", "month", f"{name}_6m"]], on=["adm1_id", "month"])
+        if name == "health_attacks":
+            prev = out.sort_values(["adm1_id", "month"]).groupby("adm1_id")["health_attacks_6m"].shift(6)
+            out["health_attacks_change_6m"] = np.log1p(out.health_attacks_6m) - np.log1p(prev)
+    return out[out.month.isin(months)]
+
+
+def health_access_features(units: pd.DataFrame, months: pd.DatetimeIndex) -> pd.DataFrame:
+    """Health-access and humanitarian-access signals per locality-month (empty when not ingested)."""
+    grid = pd.MultiIndex.from_product([units.geo_id, months], names=["geo_id", "month"]).to_frame(index=False)
+    grid = grid.merge(units[["geo_id", "adm1_id", "population"]], on="geo_id", how="left")
+    grid = grid.merge(_state_incident_features(units, months), on=["adm1_id", "month"], how="left")
+    # organisations reporting in the 3W (zeros stored by the normaliser for covered months)
+    p = _q("""SELECT geographic_id geo_id, observation_date AS month, indicator, value FROM observations
+              WHERE dataset_id='ocha_3w_sdn' AND geographic_level='adm2'""")
+    if len(p):
+        p["month"] = _month(p.month)
+        w = p.pivot_table(index=["geo_id", "month"], columns="indicator", values="value").reset_index()
+        grid = grid.merge(w.rename(columns=PARTNER_FEATURES), on=["geo_id", "month"], how="left")
+    for c in PARTNER_FEATURES.values():
+        if c not in grid:
+            grid[c] = np.nan
+    grid = grid.sort_values(["geo_id", "month"])
+    gg = grid.groupby("geo_id")
+    for c, out in (("partners_all", "partners_change_6m"), ("partners_health", "partners_health_change_6m")):
+        recent = gg[c].transform(lambda v: v.rolling(3, min_periods=3).mean())
+        before = gg[c].transform(lambda v: v.shift(3).rolling(6, min_periods=6).mean())
+        grid[out] = np.log1p(recent) - np.log1p(before)
+    # static potential access (HeiGIT) and the WorldPop baseline for the month's year
+    a = _q("""SELECT geographic_id geo_id, indicator, value FROM observations
+              WHERE dataset_id='heigit_health_access_sdn' AND geographic_level='adm2'
+              AND indicator IN ('hospital_access_60min_share','phc_access_60min_share')""")
+    a = a.pivot_table(index="geo_id", columns="indicator", values="value").reset_index() if len(a) else \
+        pd.DataFrame(columns=["geo_id"])
+    grid = grid.merge(a, on="geo_id", how="left")
+    wp = _q("""SELECT geographic_id geo_id, year(observation_date) yr, value population_worldpop FROM observations
+               WHERE dataset_id='worldpop_sdn' AND geographic_level='adm2'""")
+    grid["yr"] = grid.month.dt.year
+    grid = grid.merge(wp, on=["geo_id", "yr"], how="left") if len(wp) else grid.assign(population_worldpop=np.nan)
+    grid["worldpop_to_codps"] = grid.population_worldpop / grid.population
+    for c in HEALTH_ACCESS_COLS:
+        if c not in grid:
+            grid[c] = np.nan
+    return grid[["geo_id", "month"] + HEALTH_ACCESS_COLS]
+
+
 def build_monthly() -> pd.DataFrame:
     units = adm2_units()
     last = _q("SELECT max(observation_date) d FROM observations WHERE dataset_id IN "
@@ -219,6 +300,7 @@ def build_monthly() -> pd.DataFrame:
     st["sorghum_price_usd_yoy"] = np.log(st.pu) - np.log(gs.pu.shift(12))
     st = st.rename(columns={"p": "sorghum_price_sdg_kg", "pu": "sorghum_price_usd_kg", "n_markets": "price_n_markets"})
     grid = grid.merge(st, on=["adm1_id", "month"], how="left")
+    grid = grid.merge(health_access_features(units, months), on=["geo_id", "month"], how="left")
     grid["log_population"] = np.log(grid.population)
     grid["feature_version"] = FEATURE_VERSION
     return grid
@@ -336,7 +418,11 @@ DYNAMIC_FEATURES = ["rain_1m_pct", "rain_3m_pct", "rain_6m_pct", "rain_season_pc
                     "ndvi_season_pct", "conflict_events_3m", "conflict_events_6m", "conflict_fatalities_6m",
                     "civilian_targeting_6m", "conflict_rate_6m", "sorghum_price_yoy", "sorghum_price_3m",
                     "sorghum_price_usd_yoy", "sorghum_price_sdg_kg", "sorghum_price_usd_kg",
-                    "fpar_crop_z", "fpar_crop_season_z", "fparc_crop_season_z", "fpar_range_z", "spi3_crop"]
+                    "fpar_crop_z", "fpar_crop_season_z", "fparc_crop_season_z", "fpar_range_z", "spi3_crop",
+                    "health_attacks_6m", "health_attacks_change_6m", "aid_incidents_6m", "water_incidents_6m",
+                    "food_system_incidents_6m", "partners_all", "partners_health", "partners_wash",
+                    "partners_nutrition", "partners_food_security", "partners_change_6m",
+                    "partners_health_change_6m"]
 
 
 def apply_publication_lag(monthly: pd.DataFrame) -> pd.DataFrame:

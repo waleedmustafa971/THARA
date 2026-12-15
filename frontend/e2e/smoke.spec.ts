@@ -9,6 +9,7 @@ const PAGES: [string, RegExp][] = [
   ['/agriculture', /Agricultural & environmental stress/],
   ['/markets', /Food markets/],
   ['/displacement', /Displacement & vulnerability/],
+  ['/health-access', /Health & humanitarian access/],
   ['/models', /Predictive models/],
   ['/scenarios', /Scenario simulator/],
   ['/optimization', /Aid allocation optimisation/],
@@ -151,4 +152,20 @@ test('documented-incidents layer and locality card say they are not a measure of
   await expect(card).toBeVisible()
   await expect(card.getByText(/ACLED events are excluded here/)).toBeVisible()
   await card.screenshot({ path: 'test-results/incidents-card.png' })
+})
+
+test('health and access page shows warning signals, not forecasts, and opens a locality profile', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.goto('/health-access')
+  await expect(page.getByText(/These are warning signals, not forecasts/)).toBeVisible()
+  await expect(page.locator('table.data[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 })
+  for (const name of ['Organisations reporting', 'Hospital within 1 hour', 'Warning signals']) {
+    await page.getByRole('radio', { name }).click()
+    await expect(page.locator('.map-legend, .legend').first()).toBeVisible()
+  }
+  await page.locator('table.data tbody tr').first().click()
+  const card = page.locator('.card', { hasText: 'Health and humanitarian access' }).filter({ hasText: 'Watch level' })
+  await expect(card).toBeVisible()
+  await card.screenshot({ path: 'test-results/access-card.png' })
+  expect(errors).toEqual([])
 })

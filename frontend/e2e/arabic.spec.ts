@@ -11,6 +11,7 @@ const PAGES: [string, string][] = [
   ['/agriculture', 'الإجهاد الزراعي والبيئي'],
   ['/markets', 'أسواق الغذاء'],
   ['/displacement', 'النزوح والهشاشة'],
+  ['/health-access', 'الصحة والوصول الإنساني'],
   ['/models', 'النماذج التنبؤية'],
   ['/scenarios', 'محاكي السيناريوهات'],
   ['/optimization', 'تحسين توزيع المساعدات'],

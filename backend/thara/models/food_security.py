@@ -124,6 +124,9 @@ def candidate_factories():
         "ridge_logit_no_spatial": lambda: RidgeLogit([d for d in ALL_DOMAINS if d != "spatial"],
                                                      name="ridge_logit_no_spatial"),
         "lightgbm_full": lambda: GBM(ALL_DOMAINS, name="lightgbm_full"),
+        # does reported violence against health care and aid workers add signal? (THARA question 4)
+        "ridge_logit_plus_health": lambda: RidgeLogit(ALL_DOMAINS + ["health_access"], name="ridge_logit_plus_health"),
+        "lightgbm_plus_health": lambda: GBM(ALL_DOMAINS + ["health_access"], name="lightgbm_plus_health"),
     }
 
 
@@ -264,15 +267,17 @@ def run(panel: pd.DataFrame, forecast: pd.DataFrame) -> dict:
     facs = candidate_factories()
     for name in facs:
         mrows = [f for f in folds if f["model"] == name]
+        doms = getattr(facs[name](), "domains", None)
         reg.register_model(
             f"model_a_{name}", VERSION, f"Model A – {name.replace('_', ' ')}", "food_security_forecast",
             status="primary" if name == primary else ("baseline" if name.startswith("baseline") else "candidate"),
-            research_grade="experimental", datasets=DATASETS,
+            research_grade="experimental",
+            datasets=DATASETS + (["insecurity_insight_sdn"] if doms and "health_access" in doms else []),
             hyperparameters=_lgb_params() if "lightgbm" in name else ({"alpha": 3.0} if "ridge" in name else {}),
             seed=SEED, training_period=f"{trainable['round'].min()} – {trainable['round'].max()}",
             n_train=len(trainable), target="phase3plus_share (IPC current analysis, locality)",
-            features=[c for c, _ in Design(ALL_DOMAINS).raw_columns()] if "full" in name else
-            ["lag_phase3plus_share"], validation_strategy="rolling origin by IPC round (≥2 training rounds); "
+            features=[c for c, _ in Design(doms).raw_columns()] if doms else ["lag_phase3plus_share"],
+            validation_strategy="rolling origin by IPC round (≥2 training rounds); "
             "leave-one-state-out", horizon="3 months lead before target period start",
             notes="Selection: primary = lowest rolling-origin MAE among candidates only if it beats persistence.")
         reg.record_evaluations(f"model_a_{name}", VERSION, mrows)

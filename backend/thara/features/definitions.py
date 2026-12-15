@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-FEATURE_VERSION = "1.1.0"  # 1.1.0: cropland (JRC ASAP) and state crop-production features
+FEATURE_VERSION = "1.2.0"  # 1.1.0: cropland (JRC ASAP) and state crop-production features;
+#                             1.2.0: health access, humanitarian presence, WorldPop baseline
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,42 @@ FEATURES: list[Feature] = [
             "adm1 → adm2", "monthly", "As above."),
     Feature("log_population", "Log baseline population", "log(COD-PS 2025 total)", "log persons", "cod_ps_sdn",
             "adm2", "static", "Missing for 1 locality without COD-PS figure."),
+    Feature("health_attacks_6m", "Reported attacks on health care in the state, last 6 months",
+            "Σ Insecurity Insight incidents over months t-5..t", "count", "insecurity_insight_sdn", "adm1 → adm2",
+            "6-month sum", "0 for state-months without a report inside the database's coverage (2016-01 →), "
+            "missing outside it."),
+    Feature("health_attacks_change_6m", "Change in reported attacks on health care in the state",
+            "log1p(health_attacks_6m_t) − log1p(health_attacks_6m_t-6)", "log ratio", "insecurity_insight_sdn",
+            "adm1 → adm2", "6 vs previous 6 months", "Missing if either window is missing."),
+    Feature("aid_incidents_6m", "Reported incidents affecting aid workers in the state, last 6 months",
+            "Σ Insecurity Insight aid-worker incidents", "count", "insecurity_insight_sdn", "adm1 → adm2",
+            "6-month sum", "As health_attacks_6m."),
+    Feature("water_incidents_6m", "Reported conflict incidents affecting water systems in the state, 6 months",
+            "Σ Insecurity Insight water-system incidents", "count", "insecurity_insight_sdn", "adm1 → adm2",
+            "6-month sum", "As health_attacks_6m (sparse before 2025)."),
+    Feature("food_system_incidents_6m", "Reported conflict incidents affecting food systems in the state, 6 months",
+            "Σ Insecurity Insight food-system incidents", "count", "insecurity_insight_sdn", "adm1 → adm2",
+            "6-month sum", "As health_attacks_6m."),
+    Feature("partners_all", "Organisations reporting activity in the locality (any cluster)",
+            "distinct organisations in OCHA's monthly 3W", "organisations", "ocha_3w_sdn", "adm2", "monthly",
+            "0 when the locality appears in no report of a covered month (2024-01 →); missing before 2024."),
+    Feature("partners_health", "Organisations reporting health activities in the locality", "as partners_all",
+            "organisations", "ocha_3w_sdn", "adm2", "monthly", "As partners_all."),
+    Feature("partners_change_6m", "Change in organisations reporting in the locality",
+            "log1p(mean of last 3 months) − log1p(mean of the 6 months before)", "log ratio", "ocha_3w_sdn", "adm2",
+            "3 vs previous 6 months", "Missing unless all 9 months are covered."),
+    Feature("partners_health_change_6m", "Change in organisations reporting health activities",
+            "as partners_change_6m on partners_health", "log ratio", "ocha_3w_sdn", "adm2",
+            "3 vs previous 6 months", "As partners_change_6m."),
+    Feature("hospital_access_60min_share", "Share of population within 60 min drive of a hospital (potential)",
+            "HeiGIT isochrones × population", "share (0-1)", "heigit_health_access_sdn", "adm2", "static (Feb 2026)",
+            "Missing for localities HeiGIT does not list."),
+    Feature("phc_access_60min_share", "Share of population within 60 min drive of primary health care (potential)",
+            "HeiGIT isochrones × population", "share (0-1)", "heigit_health_access_sdn", "adm2", "static (Feb 2026)",
+            "As above."),
+    Feature("worldpop_to_codps", "WorldPop population ÷ COD-PS population (baseline disagreement)",
+            "population_worldpop / population", "ratio", "worldpop_sdn + cod_ps_sdn", "adm2", "annual",
+            "Missing if either is missing."),
     Feature("lag_phase3plus_share", "IPC Phase 3+ share in the most recent CURRENT analysis whose period "
             "started before the issue month", "IPC published share", "share (0-1)", "ipc_sdn", "adm2",
             "per analysis", "Missing if locality not analysed in the previous round."),

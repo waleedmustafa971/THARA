@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test'
 test.use({ ...devices['Pixel 7'] })
 
 const PAGES = ['/', '/map', '/report', '/glossary', '/food-security', '/famine-risk', '/agriculture', '/markets',
-  '/displacement', '/models', '/scenarios', '/optimization', '/data', '/methodology']
+  '/displacement', '/health-access', '/models', '/scenarios', '/optimization', '/data', '/methodology']
 const SHOTS = process.env.THARA_SCREENSHOTS
 
 async function settle(page: Page) {

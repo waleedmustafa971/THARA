@@ -475,6 +475,33 @@ def displacement(geo_id: str | None = None):
             "note": "DTM operations measure different populations; series are shown separately and never summed."}
 
 
+@app.get("/api/v1/health-access")
+def health_access():
+    """THARA questions 4 and 5: where health care and humanitarian access may be deteriorating."""
+    from thara.models.analytics import ACCESS_SIGNALS
+    loc = q("SELECT * FROM art_model_i_access_watch ORDER BY n_flags DESC, n_signals_observed DESC") \
+        if table_exists("art_model_i_access_watch") else pd.DataFrame()
+    inc = q("""SELECT indicator, observation_date, value FROM observations WHERE dataset_id='insecurity_insight_sdn'
+               AND geographic_level='adm0' AND indicator IN ('ii_health_care_attacks','ii_aid_worker_incidents')
+               AND observation_date >= '2022-01-01' ORDER BY observation_date""")
+    fund = q("""SELECT indicator, year(observation_date) AS year, value FROM observations
+                WHERE dataset_id='hapi_funding_sdn' AND year(observation_date) >= 2015 ORDER BY 2""")
+    pres = q("""SELECT observation_date AS month,
+                       count(*) FILTER (WHERE indicator='partners_all' AND value = 0) AS localities_without_partner,
+                       count(*) FILTER (WHERE indicator='partners_health' AND value = 0)
+                           AS localities_without_health_partner
+                FROM observations WHERE dataset_id='ocha_3w_sdn' GROUP BY 1 ORDER BY 1""")
+    mv = q("""SELECT validation_strategy FROM model_versions WHERE model_id='model_i_access_watch'""")
+    return {"localities": records(loc), "national_incidents": records(inc), "funding": records(fund),
+            "presence": records(pres),
+            "signals": [{"key": k, "feature": v[0], "label": v[2]} for k, v in ACCESS_SIGNALS.items()],
+            "validation": mv.validation_strategy.iloc[0] if len(mv) else None,
+            "data_nature": "derived",
+            "source": "OCHA 3W (HDX), Insecurity Insight (HDX), HeiGIT (HDX), OCHA FTS via HDX HAPI",
+            "note": "A count of warning signals, not a forecast: there is no outcome series for health or "
+                    "humanitarian access to validate a forecast against. Thresholds were fixed in advance."}
+
+
 # ---------------------------------------------------------------- map layers
 LAYERS = {
     "ipc_official": "Official IPC area phase (latest analysis)",
@@ -488,6 +515,10 @@ LAYERS = {
     "crop_vegetation": "Cropland vegetation, main-season FPAR anomaly (z-score, JRC ASAP)",
     "wasting_2018": "Child wasting (WHZ < −2), S3M II 2018 survey — pre-war baseline",
     "verified_incidents": "Documented incidents, verified media — last 12 months (Sudan Shahid)",
+    "access_watch": "Health and humanitarian access watch — warning signals (Model I)",
+    "hospital_access": "Population within 1 hour's drive of a hospital (pre-war road and facility map)",
+    "partners_change": "Change in organisations reporting activity (last 3 months vs 6 before)",
+    "population_ratio": "WorldPop ÷ COD-PS population — where the two baselines disagree",
     "lisa_level": "Spatial clusters (LISA) of IPC Phase 3+ share — latest round",
     "lisa_change": "Spatial clusters (LISA) of change in Phase 3+ share — latest round",
     "coverage": "Data coverage status",
@@ -547,6 +578,36 @@ def map_layer(layer: str):
                     period="2018", resolution="locality (2018 names matched to current p-codes)",
                     note="Measured in 2018, before the April 2023 war. It shows where wasting was already high, "
                          "not current nutrition status. Localities not surveyed or not matched are grey.")
+    elif layer == "access_watch":
+        if not table_exists("art_model_i_access_watch"):
+            raise HTTPException(503, "Model I not computed yet; run the models stage")
+        vals = q("""SELECT geo_id, watch_level value, n_flags, n_signals_observed, flags
+                    FROM art_model_i_access_watch""")
+        meta.update(data_nature="derived", source="model_i_access_watch", resolution="locality",
+                    note="Count of five warning signals: organisations reporting falling ≥ 30%, no health partner "
+                         "for 3 months, reported attacks on health care rising in the state, attacks on aid "
+                         "workers in the state, and under a quarter of people within an hour of a hospital. "
+                         "High = 3 or more, watch = 2. A descriptive flag count, not a forecast.")
+    elif layer in ("hospital_access", "partners_change", "population_ratio"):
+        col = {"hospital_access": "hospital_access_60min_share", "partners_change": "partners_change_6m",
+               "population_ratio": "worldpop_to_codps"}[layer]
+        m = q(f"SELECT max(month) m FROM features_adm2_monthly WHERE {col} IS NOT NULL").m[0]
+        vals = q(f"SELECT geo_id, {col} value, month FROM features_adm2_monthly WHERE month=?", [m])
+        meta.update(month=str(m)[:7], resolution="locality",
+                    data_nature={"hospital_access": "derived", "partners_change": "observed",
+                                 "population_ratio": "estimate"}[layer],
+                    source={"hospital_access": "HeiGIT accessibility indicators (Feb 2026)",
+                            "partners_change": "OCHA Sudan 3W (monthly)",
+                            "population_ratio": "WorldPop R2025A and COD-PS"}[layer],
+                    note={"hospital_access": "Potential access computed from facilities and roads mapped in "
+                                             "OpenStreetMap. It does not know which hospitals still work. Grey: "
+                                             "locality not covered by HeiGIT.",
+                          "partners_change": "Organisations that reported activities in the locality, last 3 "
+                                             "months against the 6 months before. Falls when organisations leave "
+                                             "or lose access, and also when reports arrive late.",
+                          "population_ratio": "Neither baseline reflects displacement since April 2023. Values "
+                                              "far from 1 mark localities where per-person rates depend heavily "
+                                              "on which baseline is used."}[layer])
     elif layer == "verified_incidents":
         end = q("""SELECT max(reporting_period_start) m FROM observations
                    WHERE dataset_id='sudan_shahid_verified' AND geographic_level='adm2'""").m[0]
@@ -638,6 +699,15 @@ def region(geo_id: str):
                             json_extract(attributes,'$.by_source') AS by_source
                      FROM observations WHERE dataset_id='sudan_shahid_verified' AND geographic_id=?
                      ORDER BY month""", [geo_id])
+    access_series = q("""SELECT month, partners_all, partners_health, health_attacks_6m, aid_incidents_6m
+                         FROM features_adm2_monthly WHERE geo_id=? AND month >= '2023-01-01'
+                         AND (partners_all IS NOT NULL OR health_attacks_6m IS NOT NULL) ORDER BY month""", [geo_id])
+    access_static = q("""SELECT any_value(hospital_access_60min_share) hospital_60, any_value(phc_access_60min_share) phc_60,
+                                max_by(population_worldpop, month) population_worldpop,
+                                max_by(worldpop_to_codps, month) worldpop_to_codps
+                         FROM features_adm2_monthly WHERE geo_id=?""", [geo_id])
+    watch = q("SELECT * FROM art_model_i_access_watch WHERE geo_id=?", [geo_id]) \
+        if table_exists("art_model_i_access_watch") else pd.DataFrame()
     from thara.quality.checks import locality_coverage
     cov = locality_coverage()
     cov = cov[cov.geo_id == geo_id]
@@ -646,12 +716,15 @@ def region(geo_id: str):
             "forecasts": records(preds, ("probabilities", "contributions", "inputs_available")),
             "indicators": records(feats), "nutrition": records(nutrition),
             "verified_incidents": records(incidents, ("by_source",)),
+            "access": {"series": records(access_series), **(records(access_static)[0] if len(access_static) else {}),
+                       "watch": records(watch)[0] if len(watch) else None},
             "coverage": records(cov)[0] if len(cov) else None,
             "sources": records(q("SELECT dataset_id, name, original_url, license FROM datasets WHERE dataset_id IN "
                                  "('ipc_sdn','fewsnet_ipc_sdn','wfp_rainfall_sdn','wfp_ndvi_sdn','hapi_conflict_events',"
                                  "'iom_dtm_sdn','wfp_food_prices_sdn','cod_ps_sdn','asap_cropland_sdn',"
                                  "'fewsnet_crop_production_sdn','s3m_ii_sdn_2018','unicef_gam_caseload_sdn',"
-                                 "'sudan_shahid_verified')")),
+                                 "'sudan_shahid_verified','ocha_3w_sdn','insecurity_insight_sdn',"
+                                 "'heigit_health_access_sdn','worldpop_sdn')")),
             "disclaimer": DISCLAIMER}
 
 

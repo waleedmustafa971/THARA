@@ -82,3 +82,20 @@ class HDXConnector(Connector):
             "publication_date": pkg.get("last_modified") or pkg.get("metadata_modified"),
             "metadata_modified": pkg.get("metadata_modified"),
         }
+
+
+class OchaThreeWConnector(HDXConnector):
+    """OCHA Sudan consolidated 3W: each release is cumulative from January, so only the newest monthly
+    workbook of each year is needed. CSV releases without a reporting month are skipped."""
+
+    def _matched_resources(self) -> list[dict]:
+        pkg = self._package()
+        out = []
+        for year in self.spec.params["years"]:
+            cands = [r for r in pkg["resources"]
+                     if re.match(rf"{year}-consolidated-3w-data", r["name"], re.I)
+                     and str(r.get("format", "")).upper() in ("XLSX", "XLS")]
+            if cands:
+                # same-day re-uploads are common: the larger workbook covers more months
+                out.append(max(cands, key=lambda r: ((r.get("last_modified") or "")[:10], r.get("size") or 0)))
+        return out

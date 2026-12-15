@@ -71,6 +71,35 @@ export function scaleFor(layer: string, t: Tokens): Scale {
       // WHO/UNICEF 2018 prevalence thresholds for wasting
       return binned([2.5, 5, 10, 15], t.seq, [tr('< 2.5% (very low)'), tr('2.5–5% (low)'), tr('5–10% (medium)'), tr('10–15% (high)'), tr('≥ 15% (very high)')],
         tr('Child wasting (WHZ < −2), 2018'), (v) => (num(v) === null ? tr('not surveyed / not matched') : `${(v as number).toFixed(1)}%`))
+    case 'access_watch': {
+      const m: Record<string, [string, string]> = {
+        high: [t.status.critical, tr('High: 3 or more warning signals')],
+        watch: [t.status.warning, tr('Watch: 2 warning signals')],
+        // low is neutral, not green: few signals raised is not evidence that access is good
+        low: [t.axis, tr('Low: 0–1 warning signals')],
+        'insufficient evidence': [t.divMid, tr('Insufficient evidence: under 3 signals observed')],
+      }
+      return {
+        title: tr('Health and humanitarian access watch'), format: (v) => (typeof v === 'string' ? m[v]?.[1] ?? v : tr('no data')),
+        color: (v) => (typeof v === 'string' ? m[v]?.[0] ?? null : null),
+        legend: Object.values(m).map(([color, label]) => ({ color, label })),
+      }
+    }
+    case 'hospital_access':
+      return binned([0.1, 0.25, 0.5, 0.75], [t.divNeg[3], t.divNeg[1], t.divMid, t.divPos[1], t.divPos[3]],
+        ['< 10%', '10–25%', '25–50%', '50–75%', '≥ 75%'], tr('Population within 1 hour of a hospital (potential)'),
+        (v) => (num(v) === null ? tr('not covered') : `${((v as number) * 100).toFixed(0)}%`))
+    case 'partners_change': {
+      const toPct = (v: unknown) => (num(v) === null ? null : Math.expm1(v as number))
+      const s = binned([-0.5, -0.3, -0.1, 0.1, 0.3], [t.divNeg[3], t.divNeg[2], t.divNeg[0], t.divMid, t.divPos[0], t.divPos[2]],
+        [tr('fell by more than half'), tr('fell 30–50%'), tr('fell 10–30%'), tr('stable (±10%)'), '+10–30%', tr('rose by 30% or more')],
+        tr('Organisations reporting, change'), (v) => (num(v) === null ? tr('no data') : `${((toPct(v) as number) * 100).toFixed(0)}%`))
+      return { ...s, color: (v) => s.color(toPct(v)) }
+    }
+    case 'population_ratio':
+      return binned([0.5, 0.8, 1.25, 2], [t.divPos[2], t.divPos[0], t.divMid, t.divNeg[0], t.divNeg[2]],
+        [tr('< 0.5 (WorldPop much lower)'), '0.5–0.8', tr('0.8–1.25 (agree)'), '1.25–2', tr('≥ 2 (WorldPop much higher)')],
+        tr('WorldPop ÷ COD-PS population'), (v) => (num(v) === null ? tr('no data') : (v as number).toFixed(2)))
     case 'verified_incidents':
       return binned([2, 5, 10, 25], t.seq, ['1', '2–4', '5–9', '10–24', '≥ 25'],
         tr('Documented incidents, last 12 months'), (v) => (num(v) === null ? tr('none documented (not the same as none)') : String(v)))

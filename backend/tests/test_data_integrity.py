@@ -71,7 +71,8 @@ def test_ipc_targets_have_no_zero_from_unanalysed_units():
 def test_no_event_coordinates_stored():
     cols = {r[0] for r in q("SELECT column_name FROM information_schema.columns WHERE table_name='observations'")}
     assert not ({"latitude", "longitude", "lat", "lon"} & cols)
-    leaked = q("""SELECT count(*) FROM observations WHERE dataset_id IN ('hapi_conflict_events','acled_events','sudan_shahid_verified')
+    leaked = q("""SELECT count(*) FROM observations WHERE dataset_id IN ('hapi_conflict_events','acled_events','sudan_shahid_verified',
+                                     'insecurity_insight_sdn','ocha_3w_sdn')
                   AND (attributes LIKE '%latitude%' OR attributes LIKE '%longitude%')""")[0][0]
     assert leaked == 0
 
@@ -88,6 +89,32 @@ def test_sudan_shahid_snapshot_holds_only_aggregates_without_acled():
     total = q("""SELECT sum(value) FROM observations WHERE dataset_id='sudan_shahid_verified'
                  AND geographic_level='adm0'""")[0][0]
     assert total == sum(r["incidents"] for r in rows if r["month"] < s.manifest["retrieved_at"][:7])
+
+
+def test_partner_presence_is_zero_filled_only_in_covered_months():
+    months, units = q("""SELECT count(DISTINCT reporting_period_start), count(DISTINCT geographic_id)
+                         FROM observations WHERE dataset_id='ocha_3w_sdn' AND indicator='partners_all'""")[0]
+    n = q("SELECT count(*) FROM observations WHERE dataset_id='ocha_3w_sdn' AND indicator='partners_all'")[0][0]
+    assert units == q("SELECT count(*) FROM geo_units WHERE level=2")[0][0] and n == months * units
+    first = q("""SELECT min(reporting_period_start) FROM observations WHERE dataset_id='ocha_3w_sdn'""")[0][0]
+    assert q("SELECT count(*) FROM features_adm2_monthly WHERE month < ? AND partners_all IS NOT NULL",
+             [first])[0][0] == 0
+
+
+def test_health_access_shares_are_fractions_and_populations_plausible():
+    assert q("""SELECT count(*) FROM observations WHERE dataset_id='heigit_health_access_sdn'
+                AND (value < 0 OR value > 1)""")[0][0] == 0
+    wp, cod = q("""SELECT (SELECT value FROM observations WHERE dataset_id='worldpop_sdn' AND geographic_level='adm0'
+                           AND year(reporting_period_start)=2025),
+                          (SELECT sum(population) FROM geo_units WHERE level=2)""")[0]
+    assert 0.7 < wp / cod < 1.5  # national totals agree; the disagreement is in the distribution
+
+
+def test_access_watch_never_reads_as_a_forecast():
+    rows = q("SELECT DISTINCT watch_level FROM art_model_i_access_watch")
+    assert {r[0] for r in rows} <= {"high", "watch", "low", "insufficient evidence"}
+    kind, = q("SELECT family FROM model_versions WHERE model_id='model_i_access_watch'")[0]
+    assert kind == "descriptive_index"
 
 
 def test_credentialed_sources_are_optional_and_documented():

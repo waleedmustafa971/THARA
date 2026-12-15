@@ -36,7 +36,8 @@ def test_limit_is_capped(api):
 
 
 @pytest.mark.parametrize("layer", ["ipc_official", "model_risk", "rainfall", "coverage", "lisa_change", "lisa_level",
-                                   "crop_vegetation", "wasting_2018", "verified_incidents"])
+                                   "crop_vegetation", "wasting_2018", "verified_incidents", "access_watch",
+                                   "hospital_access", "partners_change", "population_ratio"])
 def test_map_layers_carry_data_nature(api, layer):
     j = api.get(f"/api/v1/map/layer/{layer}").json()
     assert j["data_nature"]
@@ -139,6 +140,19 @@ def test_region_lists_documented_incidents_with_source_split(api):
     j = api.get(f"/api/v1/regions/{geo}").json()
     assert j["verified_incidents"] and all(sum(r["by_source"].values()) == r["incidents"] for r in j["verified_incidents"])
     assert any(s["dataset_id"] == "sudan_shahid_verified" for s in j["sources"])
+
+
+def test_health_access_endpoint_states_it_is_not_a_forecast(api):
+    j = api.get("/api/v1/health-access").json()
+    assert len(j["signals"]) == 5 and "not a forecast" in j["note"]
+    assert len(j["localities"]) == 189 and j["presence"] and j["national_incidents"] and j["funding"]
+    assert all(0 <= r["n_flags"] <= r["n_signals_observed"] <= 5 for r in j["localities"])
+
+
+def test_region_has_access_section(api):
+    j = api.get("/api/v1/regions/SD02114").json()
+    a = j["access"]
+    assert a["watch"] and a["series"] and "hospital_60" in a and "population_worldpop" in a
 
 
 def test_agriculture_endpoint_has_state_production_and_mask_comparison(api):

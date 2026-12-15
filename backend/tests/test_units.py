@@ -149,6 +149,64 @@ def test_shahid_aggregation_drops_acled_and_event_detail():
     assert all(set(r) == {"month", "adm2_pcode", "province", "source", "incidents"} for r in rows)
 
 
+def test_insecurity_insight_state_names_map_to_cod_spelling():
+    from thara.normalize.health_access import _state_name
+    assert _state_name("Al Khartum State") == "Khartoum"
+    assert _state_name("North Kordufan") == "North Kordofan"
+    assert _state_name("Sennar State") == "Sennar"
+    assert _state_name("No Information") is None and _state_name(None) is None
+
+
+def test_three_w_connector_takes_newest_monthly_workbook_per_year():
+    from thara.ingest.connectors.hdx import OchaThreeWConnector
+    from thara.registry.sources import DATASET_INDEX
+    c = OchaThreeWConnector(DATASET_INDEX["ocha_3w_sdn"])
+    c._pkg = {"resources": [
+        {"name": "2025-consolidated-3w-data-january-to-november.xlsx", "format": "XLSX",
+         "last_modified": "2026-02-09T08:12:19", "size": 514243},
+        {"name": "2025-consolidated-3w-data-january-to-december.xlsx", "format": "XLSX",
+         "last_modified": "2026-02-09T08:04:46", "size": 559719},
+        {"name": "2026-consolidated-3w-data-october.csv", "format": "CSV", "last_modified": "2026-11-26", "size": 9},
+        {"name": "2026-consolidated-3w-data-january-to-july.xlsx", "format": "XLSX",
+         "last_modified": "2026-08-31", "size": 339441}]}
+    assert [r["name"] for r in c._matched_resources()] == [
+        "2025-consolidated-3w-data-january-to-december.xlsx", "2026-consolidated-3w-data-january-to-july.xlsx"]
+
+
+def test_worldpop_zonal_sums_add_up(tmp_path):
+    import geopandas as gpd
+    import rasterio
+    from rasterio.transform import from_origin
+    from shapely.geometry import box
+    from thara.normalize.health_access import zonal_sums
+    arr = np.arange(16, dtype="float32").reshape(4, 4)
+    tif = tmp_path / "p.tif"
+    with rasterio.open(tif, "w", driver="GTiff", height=4, width=4, count=1, dtype="float32", crs="EPSG:4326",
+                       transform=from_origin(0, 4, 1, 1), nodata=-99999) as dst:
+        dst.write(arr, 1)
+    adm2 = gpd.GeoDataFrame({"adm2_pcode": ["W", "E"]}, geometry=[box(0, 0, 2, 4), box(2, 0, 4, 4)], crs=4326)
+    s = zonal_sums(tif, adm2)
+    assert s["W"] == arr[:, :2].sum() and s["E"] == arr[:, 2:].sum()
+
+
+def test_access_watch_flags_follow_fixed_thresholds():
+    from thara.models.analytics import access_watch_frame
+    months = pd.date_range("2026-01-01", periods=4, freq="MS")
+    base = dict(adm1_id="SD01", name_en="X", health_attacks_6m=5.0, health_attacks_change_6m=0.4,
+                aid_incidents_6m=3.0, hospital_access_60min_share=0.1)
+    rows = [dict(geo_id="A", month=m, partners_change_6m=np.log(0.5), partners_health=0.0, **base) for m in months]
+    rows += [dict(geo_id="B", month=m, partners_change_6m=0.0, partners_health=2.0,
+                  **{**base, "health_attacks_6m": 1.0, "aid_incidents_6m": 0.0, "hospital_access_60min_share": 0.9})
+             for m in months]
+    rows += [dict(geo_id="C", month=m, partners_change_6m=np.nan, partners_health=np.nan,
+                  **{**base, "health_attacks_6m": np.nan, "health_attacks_change_6m": np.nan, "aid_incidents_6m": np.nan})
+             for m in months]
+    w = access_watch_frame(pd.DataFrame(rows)).set_index("geo_id")
+    assert w.loc["A", "n_flags"] == 5 and w.loc["A", "watch_level"] == "high"
+    assert w.loc["B", "n_flags"] == 0 and w.loc["B", "watch_level"] == "low"
+    assert w.loc["C", "n_signals_observed"] == 1 and w.loc["C", "watch_level"] == "insufficient evidence"
+
+
 def _grid(n):
     W = np.zeros((n * n, n * n))
     for r in range(n):

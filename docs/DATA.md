@@ -19,6 +19,11 @@ observation periods) is regenerated from the database in
 | `hapi_idps` | OCHA HDX HAPI | IDPs (HAPI form) | locality | IOM | 30 d | retrieved, not normalised (IOM DTM file is primary) |
 | `hapi_conflict_events` | ACLED via HDX HAPI | **Aggregated** monthly events and fatalities by locality and event type | locality-month | ACLED terms (aggregates) | 14 d | retrieved |
 | `sudan_shahid_verified` | Sudan Shahid (C4ADS, CIR, Sudan Human Rights Hub) | Incidents documented by verified photos, videos, satellite images and partner reports, **counted** per locality-month and source; the map's ACLED rows are dropped | locality-month | no licence stated; attribution | 14 d | retrieved |
+| `insecurity_insight_sdn` | Insecurity Insight via HDX | Reported attacks on health care, aid workers, water and food systems, **counted** per state-month (the provider censors coordinates) | state-month | CC BY-SA | 30 d | retrieved |
+| `ocha_3w_sdn` | OCHA Sudan via HDX | Monthly 3W: number of organisations reporting activities per locality and cluster group (health, WASH, nutrition, food security), 2024-01 → | locality-month | CC BY 4.0 | 30 d | retrieved |
+| `heigit_health_access_sdn` | HeiGIT via HDX | Share of population within 30/60/120 min drive of a hospital or primary health care facility, computed by HeiGIT from OpenStreetMap; THARA stores only the locality shares | locality | CC BY-SA | 180 d | retrieved |
+| `hapi_funding_sdn` | OCHA FTS via HDX HAPI | Humanitarian appeal requirements, funding and coverage by year | country-year | CC BY-IGO | 30 d | retrieved |
+| `worldpop_sdn` | WorldPop R2025A via HDX | Constrained 1 km population counts 2015–2030, summed per locality (zonal sum); a second, modelled population baseline next to COD-PS | locality-year | CC BY 4.0 | 365 d | retrieved |
 | `hapi_refugees` | UNHCR via HAPI | Refugees and asylum seekers hosted in / originating from Sudan | country | CC BY-IGO | 90 d | retrieved |
 | `hapi_humanitarian_needs` | OCHA via HAPI | People in need (HNO) by sector | locality | various | 90 d | retrieved |
 | `hapi_national_risk` | INFORM via HAPI | National risk index | country | INFORM | 180 d | retrieved |
@@ -143,6 +148,15 @@ Other tables: `data_sources`, `datasets`, `ingestion_runs`, `geo_units`, `geo_al
   **and** a per-domain missingness indicator is added. Each prediction records which domains
   were available (`inputs_available`, `data_completeness`).
 * **Documented incidents (Sudan Shahid) are never zero-filled.** They count footage that was found and verified, so a locality-month without one is missing, not quiet. They feed no feature or model.
+* **Reported incidents (Insecurity Insight) and 3W partner counts are zero-filled only inside their coverage
+  window.** Insecurity Insight records incidents, not reporting periods, so a state-month inside 2016-01 → last
+  complete month with none reported is 0 *reported* incidents (under-reporting is likely, especially where access is
+  lost). The 3W counts organisations that reported; a locality absent from a covered month's file has 0 organisations
+  reporting, which can mean nobody is working there **or** that reports are late. Before 2024-01 partner features are missing.
+* **The MSNA 2025 and 2026 household survey data are not public** (HDX lists them "on request"), so THARA has no
+  locality-level WASH, health-need or household food-consumption series. This is a known gap, not an absence of need.
+* **Population baselines.** COD-PS (2008 census projection) remains the denominator for every rate. WorldPop R2025A
+  is stored beside it (`population_worldpop`, `worldpop_to_codps`); neither reflects displacement since April 2023.
 * **One explicit exception: event counts.** Inside ACLED's coverage window, a locality-month with no recorded event is
   0 events, because ACLED records events rather than reporting periods. Outside that window, conflict features stay missing.
 * **Unfinished months are excluded.** A conflict month that had not ended on the day the file was downloaded holds only

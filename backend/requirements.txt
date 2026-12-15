@@ -18,6 +18,7 @@ httpx==0.29.0
 tenacity==9.2.1
 python-dotenv==1.2.4
 openpyxl==3.1.5
+rasterio==1.5.2          # WorldPop zonal sums (pipeline only; not needed by the API)
 # tests
 pytest==9.2.0
 httpx2==2.18.1          # FastAPI TestClient transport (replaces the deprecated httpx path)

@@ -1,4 +1,4 @@
-# Data inventory (generated 2026-12-15T04:51:14+00:00)
+# Data inventory (generated 2026-12-15T05:40:54+00:00)
 
 ## Sources
 
@@ -17,6 +17,9 @@
 | nasa | NASA Earthdata | GPM IMERG / MODIS | https://www.earthdata.nasa.gov/ | credentials | Requires Earthdata Login token. |
 | jrc | European Commission Joint Research Centre | ASAP – Anomaly hotSpots of Agricultural Production | https://agricultural-production-hotspots.ec.europa.eu/ | open | Crop- and rangeland-masked 10-day indicator statistics per GAUL2 unit; © European Union, reuse authorised with attribution (Commission Decision 2011/833/EU). |
 | unicef | UNICEF Sudan / Nutrition Cluster | Child nutrition estimates and surveys | https://www.unicef.org/sudan/ | open | Locality-level malnutrition data published on HDX. |
+| worldpop | WorldPop (University of Southampton) | Gridded population estimates | https://www.worldpop.org/ | open | Constrained 1 km population counts per year (CC BY 4.0). |
+| insecurity_insight | Insecurity Insight | Security in Numbers Database (SiND) | https://insecurityinsight.org/ | open | Attacks on health care, aid workers, water and food systems. Coordinates are censored by the provider; THARA uses state and month only (CC BY-SA 4.0). |
+| heigit | Heidelberg Institute for Geoinformation Technology | Accessibility indicators | https://heigit.org/ | open | Population within travel-time bands of hospitals and primary health care, per locality (CC BY-SA 4.0). |
 | copernicus | Copernicus Data Space | Sentinel / land products | https://dataspace.copernicus.eu/ | credentials | Requires account; connector not enabled. |
 
 ## Datasets
@@ -31,6 +34,8 @@
 | faostat_qcl_sdn | fao | open | True | CC BY-IGO | success | 20261204T054202Z | 1961-01-01 00:00:00 | 2011-01-01 00:00:00 | 13759 | 180 |
 | fewsnet_crop_production_sdn | fewsnet | open | True | CC BY (FEWS NET) | success | 20261205T053742Z | 1975-10-31 00:00:00 | 2026-03-31 00:00:00 | 18456 | 90 |
 | fewsnet_ipc_sdn | fewsnet | open | True | CC BY | success | 20261214T045620Z | 2018-12-01 00:00:00 | 2026-10-01 00:00:00 | 9157 | 30 |
+| heigit_health_access_sdn | heigit | open | True | CC BY-SA 4.0 | success | 20261215T050358Z | 2026-02-01 00:00:00 | 2026-02-01 00:00:00 | 861 | 365 |
+| insecurity_insight_sdn | insecurity_insight | open | True | CC BY-SA 4.0 | success | 20261215T050304Z | 1998-06-01 00:00:00 | 2026-11-01 00:00:00 | 2097 | 30 |
 | iom_dtm_sdn | iom | open | True | IOM terms (attribution) | success | 20261214T045721Z | 2010-06-30 00:00:00 | 2026-10-31 00:00:00 | 68169 | 30 |
 | ipc_api | ipc | credentials | False | IPC terms |  |  |  |  |  | 14 |
 | ipc_sdn | ipc | open | True | CC0 | success | 20261214T045541Z | 2021-04-01 00:00:00 | 2026-10-01 00:00:00 | 60123 | 14 |
@@ -39,11 +44,13 @@
 | cod_ab_sdn | ocha | open | True | CC BY-IGO | success | 20261204T053917Z |  |  |  | 90 |
 | cod_ps_sdn | ocha | open | True | CC BY | success | 20261204T053922Z | 2024-07-01 00:00:00 | 2025-07-01 00:00:00 | 414 | 180 |
 | hapi_food_security | ocha | open | True | CC0 (IPC) via HAPI | success | 20261214T045626Z |  |  |  | 14 |
+| hapi_funding_sdn | ocha | open | True | CC BY-IGO | success | 20261215T050425Z | 2000-01-01 00:00:00 | 2026-01-01 00:00:00 | 81 | 30 |
 | hapi_humanitarian_needs | ocha | open | True | Various (OCHA) | success | 20261204T054131Z | 2024-01-01 00:00:00 | 2026-01-01 00:00:00 | 9114 | 90 |
 | hapi_idps | ocha | open | True | Various (IOM) | success | 20261214T045731Z |  |  |  | 30 |
 | hapi_national_risk | ocha | open | True | INFORM | success | 20261204T054154Z | 2025-01-01 00:00:00 | 2025-01-01 00:00:00 | 5 | 180 |
 | hapi_poverty | ocha | open | True | OPHI | success | 20261204T054158Z | 2010-01-01 00:00:00 | 2014-01-01 00:00:00 | 100 | 365 |
 | hapi_refugees | ocha | open | True | CC BY-IGO (UNHCR) | success | 20261204T054101Z | 2001-01-01 00:00:00 | 2025-01-01 00:00:00 | 132 | 90 |
+| ocha_3w_sdn | ocha | open | True | CC BY 4.0 | success | 20261215T050826Z | 2024-01-01 00:00:00 | 2026-07-01 00:00:00 | 29295 | 30 |
 | sudan_shahid_verified | shahid | open | True | No licence stated; attribution to C4ADS/CIR/HRH | success | 20261215T043441Z | 2023-04-01 00:00:00 | 2026-08-01 00:00:00 | 909 | 14 |
 | s3m_ii_sdn_2018 | unicef | open | True | CC0 | success | 20261205T053753Z | 2018-01-01 00:00:00 | 2018-01-01 00:00:00 | 1632 | 3650 |
 | unicef_gam_caseload_sdn | unicef | open | True | CC BY | success | 20261205T053746Z | 2022-01-01 00:00:00 | 2025-01-01 00:00:00 | 1131 | 180 |
@@ -51,6 +58,7 @@
 | wfp_ndvi_sdn | wfp | open | True | CC BY | success | 20261214T045711Z | 2002-07-01 00:00:00 | 2026-11-01 00:00:00 | 160857 | 10 |
 | wfp_rainfall_sdn | wfp | open | True | CC BY | success | 20261214T045656Z | 1981-01-01 00:00:00 | 2026-11-01 00:00:00 | 603900 | 10 |
 | wb_wdi_sdn | worldbank | open | True | CC BY 4.0 | success | 20261205T053757Z | 1960-01-01 00:00:00 | 2025-01-01 00:00:00 | 644 | 90 |
+| worldpop_sdn | worldpop | open | True | CC BY 4.0 | success | 20261215T050438Z | 2020-01-01 00:00:00 | 2030-01-01 00:00:00 | 2299 | 180 |
 
 ## Not run (disabled / credentials required)
 
@@ -76,13 +84,17 @@
 | fewsnet_ipc_sdn | success | 2 |
 | hapi_conflict_events | success | 2 |
 | hapi_food_security | success | 2 |
+| hapi_funding_sdn | success | 1 |
 | hapi_humanitarian_needs | success | 1 |
 | hapi_idps | success | 2 |
 | hapi_national_risk | success | 1 |
 | hapi_poverty | success | 1 |
 | hapi_refugees | success | 1 |
+| heigit_health_access_sdn | success | 1 |
+| insecurity_insight_sdn | success | 1 |
 | iom_dtm_sdn | success | 2 |
 | ipc_sdn | success | 2 |
+| ocha_3w_sdn | success | 2 |
 | s3m_ii_sdn_2018 | success | 1 |
 | sudan_shahid_verified | success | 1 |
 | unicef_gam_caseload_sdn | success | 1 |
@@ -90,6 +102,7 @@
 | wfp_food_prices_sdn | success | 2 |
 | wfp_ndvi_sdn | success | 2 |
 | wfp_rainfall_sdn | success | 2 |
+| worldpop_sdn | success | 1 |
 
 ## Raw files (latest snapshot)
 
@@ -120,6 +133,27 @@
 | hapi_humanitarian_needs | 20261204T054131Z | hdx_hapi_humanitarian_needs_sdn.csv | 10715725 | 5129e953aea3ca91… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/b028496e-c210-4515-b24b-cb32ab76a8d7/download/hdx_hapi_humanitarian_needs_sdn.csv |
 | hapi_national_risk | 20261204T054154Z | hdx_hapi_national_risk_sdn.csv | 290 | 8e052ccf8783d720… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/62640929-8799-4265-b522-485fd928024a/download/hdx_hapi_national_risk_sdn.csv |
 | hapi_poverty | 20261204T054158Z | hdx_hapi_poverty_rate_sdn.csv | 2069 | 64564ede1b6011da… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/a4c2befa-f463-49b9-a1b4-eaf9a1a1320d/download/hdx_hapi_poverty_rate_sdn.csv |
+| insecurity_insight_sdn | 20261215T050304Z | 2016-2026-sdn-attacks-on-health-care-incident-data.xlsx | 132886 | c473ce176e358219… | https://data.humdata.org/dataset/681c1690-6c99-4c66-842c-0ab99a731af4/resource/cd122a85-70ed-471a-a631-193f92c72b26/download/2016-2026-sdn-attacks-on-health-care-incident-data.xlsx |
+| insecurity_insight_sdn | 20261215T050304Z | 1997-2026-sdn-aid-worker-kika-incident-data.xlsx | 68344 | 1575017f345c4875… | https://data.humdata.org/dataset/681c1690-6c99-4c66-842c-0ab99a731af4/resource/d9b25ab9-c1c9-4576-8dd4-4c55e53957fe/download/1997-2026-sdn-aid-worker-kika-incident-data.xlsx |
+| insecurity_insight_sdn | 20261215T050304Z | 2025-2026-sdn-conflict-related-incidents-affecting-water-systems-incident-data.xlsx | 8990 | 4f670f5454da0459… | https://data.humdata.org/dataset/681c1690-6c99-4c66-842c-0ab99a731af4/resource/478e9cf5-3e93-4337-96e2-162d5181d36b/download/2025-2026-sdn-conflict-related-incidents-affecting-water-systems-incident-data.xlsx |
+| insecurity_insight_sdn | 20261215T050304Z | 2024-2026-sdn-conflict-related-incidents-affecting-food-systems-incident-data.xlsx | 29211 | 6ace592a2ba1fad3… | https://data.humdata.org/dataset/681c1690-6c99-4c66-842c-0ab99a731af4/resource/f210b897-3f11-4996-a5c5-f924fc40cd32/download/2024-2026-sdn-conflict-related-incidents-affecting-food-systems-incident-data.xlsx |
+| heigit_health_access_sdn | 20261215T050358Z | SDN_hospitals_access_wide.csv | 311201 | 2905343e0f243d57… | https://hot.storage.heigit.org/heigit-hdx-public/access/sdn/SDN_hospitals_access_wide.csv |
+| heigit_health_access_sdn | 20261215T050358Z | SDN_primary_healthcare_access_wide.csv | 229759 | d8430dd96fc96813… | https://hot.storage.heigit.org/heigit-hdx-public/access/sdn/SDN_primary_healthcare_access_wide.csv |
+| ocha_3w_sdn | 20261215T050826Z | 2024-consolidated-3w-data-jan-to-dec.xlsx | 307408 | b07f9e6e7ccbe769… | https://data.humdata.org/dataset/bdccda24-2122-416c-aed1-6bdebcfea76c/resource/02924c81-0b6d-406f-a0f1-2c9cf591294b/download/2024-consolidated-3w-data-jan-to-dec.xlsx |
+| ocha_3w_sdn | 20261215T050826Z | 2025-consolidated-3w-data-january-to-december.xlsx | 559719 | 6b3a2d8b3ccf1469… | https://data.humdata.org/dataset/bdccda24-2122-416c-aed1-6bdebcfea76c/resource/13bd8a3b-3748-4f48-9bea-5b376c08fab5/download/2025-consolidated-3w-data-january-to-december.xlsx |
+| ocha_3w_sdn | 20261215T050826Z | 2026-consolidated-3w-data-january-to-july.xlsx | 339441 | d1778afd1d39acca… | https://data.humdata.org/dataset/bdccda24-2122-416c-aed1-6bdebcfea76c/resource/2db829b4-19e4-436f-80c6-f3ebe39d2766/download/2026-consolidated-3w-data-january-to-july.xlsx |
+| hapi_funding_sdn | 20261215T050425Z | hdx_hapi_funding_sdn.csv | 6573 | 22db17c71d0d46f2… | https://data.humdata.org/dataset/8c08e457-c0c7-404b-ab5a-201539a7fbc1/resource/d74f57dd-2a9a-469c-b05a-d6595698b205/download/hdx_hapi_funding_sdn.csv |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2020_CN_1km_R2025A_UA_v1.tif | 3028856 | 8d26d65b55034535… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2020/SDN/v1/1km_ua/constrained/sdn_pop_2020_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2021_CN_1km_R2025A_UA_v1.tif | 3032955 | 6a04d73862bcec4b… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2021/SDN/v1/1km_ua/constrained/sdn_pop_2021_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2022_CN_1km_R2025A_UA_v1.tif | 3035124 | 8cd85719288ed8c2… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2022/SDN/v1/1km_ua/constrained/sdn_pop_2022_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2023_CN_1km_R2025A_UA_v1.tif | 3039416 | 063ddc9dcd0e09cc… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2023/SDN/v1/1km_ua/constrained/sdn_pop_2023_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2024_CN_1km_R2025A_UA_v1.tif | 3060245 | a8eac5bfc09963e8… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2024/SDN/v1/1km_ua/constrained/sdn_pop_2024_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2025_CN_1km_R2025A_UA_v1.tif | 3062186 | ea804516c006fb03… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/SDN/v1/1km_ua/constrained/sdn_pop_2025_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2026_CN_1km_R2025A_UA_v1.tif | 3065470 | fe9e65432175bc15… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2026/SDN/v1/1km_ua/constrained/sdn_pop_2026_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2027_CN_1km_R2025A_UA_v1.tif | 3067508 | a8e520122b8b30ef… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2027/SDN/v1/1km_ua/constrained/sdn_pop_2027_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2028_CN_1km_R2025A_UA_v1.tif | 3070393 | 8e6493124c584e33… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2028/SDN/v1/1km_ua/constrained/sdn_pop_2028_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2029_CN_1km_R2025A_UA_v1.tif | 3070062 | 20a16f765d8d5454… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2029/SDN/v1/1km_ua/constrained/sdn_pop_2029_CN_1km_R2025A_UA_v1.tif |
+| worldpop_sdn | 20261215T050438Z | sdn_pop_2030_CN_1km_R2025A_UA_v1.tif | 3072516 | 689d986ba5b3b02b… | https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2030/SDN/v1/1km_ua/constrained/sdn_pop_2030_CN_1km_R2025A_UA_v1.tif |
 | faostat_qcl_sdn | 20261204T054202Z | sdn_faostat_crops_livestock_products.csv | 1825415 | 99bca23369f35411… | https://data.humdata.org/dataset/3a754c3b-3ba7-4010-9b6f-89ae71f80a65/resource/e6927577-f24a-4316-9845-531aacc9f8e9/download/sdn_faostat_crops_livestock_products.csv |
 | faostat_fs_sdn | 20261204T054210Z | sdn_faostat_food_security_indicators.csv | 147767 | 6bade54e738897a5… | https://data.humdata.org/dataset/36e202a0-fb14-40b4-807a-bb8e896e31d3/resource/ed2bb870-a8d0-4516-b805-9c4766556462/download/sdn_faostat_food_security_indicators.csv |
 | faostat_bulk_qcl | 20261204T054551Z | Production_Crops_Livestock_E_Africa.zip | 4319333 | 4d8e2e50fbae5458… | https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_Africa.zip |
@@ -169,10 +203,13 @@
 | fewsnet_ipc_sdn | ipc_compatible_projection | observed | 780 |
 | hapi_conflict_events | observed | missing_in_source | 67851 |
 | hapi_conflict_events | observed | observed | 339255 |
+| hapi_funding_sdn | observed | observed | 81 |
 | hapi_humanitarian_needs | planning_figure | observed | 9114 |
 | hapi_national_risk | derived | observed | 5 |
 | hapi_poverty | estimate | observed | 100 |
 | hapi_refugees | observed | observed | 132 |
+| heigit_health_access_sdn | derived | observed | 861 |
+| insecurity_insight_sdn | observed | observed | 2097 |
 | iom_dtm_sdn | estimate | observed | 68169 |
 | ipc_sdn | derived | missing_in_source | 338 |
 | ipc_sdn | derived | observed | 3931 |
@@ -180,6 +217,7 @@
 | ipc_sdn | official_assessment | observed | 16250 |
 | ipc_sdn | official_projection | not_analysed | 4269 |
 | ipc_sdn | official_projection | observed | 35204 |
+| ocha_3w_sdn | observed | observed | 29295 |
 | s3m_ii_sdn_2018 | observed | observed | 1632 |
 | sudan_shahid_verified | observed | observed | 909 |
 | unicef_gam_caseload_sdn | planning_figure | observed | 1131 |
@@ -191,4 +229,5 @@
 | wfp_ndvi_sdn | satellite_estimate | partial_period | 183 |
 | wfp_rainfall_sdn | derived | observed | 201300 |
 | wfp_rainfall_sdn | satellite_estimate | observed | 402600 |
+| worldpop_sdn | estimate | observed | 2299 |
 

@@ -24,6 +24,9 @@ DOMAINS: dict[str, list[tuple[str, str]]] = {
     "conflict": [("conflict_rate_6m", "log1p"), ("civilian_targeting_6m", "log1p")],
     "displacement": [("idp_share", "log1p")],
     "markets": [("sorghum_price_yoy", "id")],
+    # state-level reported attacks on health care and aid workers (Insecurity Insight, 2016 →): tested as an
+    # extra candidate domain in Model A; partner presence (3W) starts in 2024 and is too short to train on
+    "health_access": [("health_attacks_6m", "log1p"), ("aid_incidents_6m", "log1p")],
 }
 # Round-level variables (lean_season, months_since_lag_ipc) are deliberately EXCLUDED: with only six IPC
 # rounds (Apr-21, Apr-22, Jun-23, Apr-24, Sep-25, Feb-26) they are constant within a round and confounded

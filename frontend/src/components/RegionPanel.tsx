@@ -152,6 +152,7 @@ export function RegionPanel({ geoId, onClose }: { geoId: string; onClose?: () =>
             table={{ columns: [t('Month'), t('Events (6 m)')], rows: ind.map((x: J) => [x.month, x.conflict_events_6m]) }} />
         </Card>
       )}
+      <AccessCard a={r.data.access} population={u.population} />
       <IncidentsCard rows={r.data.verified_incidents ?? []} />
       <Card title={t('Sources')}>
         <ul className="small" style={{ margin: 0, paddingInlineStart: 18 }}>
@@ -159,6 +160,42 @@ export function RegionPanel({ geoId, onClose }: { geoId: string; onClose?: () =>
         </ul>
       </Card>
     </div>
+  )
+}
+
+const SIGNAL_LABEL: Record<string, string> = {
+  partners_falling: 'Organisations reporting fell by 30% or more',
+  no_health_partner: 'No health organisation reporting for 3 months',
+  health_attacks_rising: 'Attacks on health care rising in the state',
+  aid_workers_attacked: 'Aid workers attacked in the state',
+  far_from_hospital: 'Under a quarter of people within 1 hour of a hospital',
+}
+
+/** Health and humanitarian access for one locality (THARA questions 4 and 5). */
+function AccessCard({ a, population }: { a: J | undefined; population: number | null }) {
+  const { t, lang } = useLang()
+  const series: J[] = (a?.series ?? []).filter((x: J) => isNum(x.partners_all))
+  const opt = useCallback((tk: Tokens) => base(tk, {
+    xAxis: timeAxis(tk), yAxis: valueAxis(tk, { minInterval: 1 }),
+    series: [line(tr('Any cluster'), series.map((x) => [x.month, x.partners_all]), tk.series[0], { showSymbol: true, symbolSize: 5 }),
+      line(tr('Health'), series.map((x) => [x.month, x.partners_health]), tk.series[1], { showSymbol: true, symbolSize: 5 })],
+  }), [series.length, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!a) return null
+  const w = a.watch
+  const flags: string[] = w?.flags ? String(w.flags).split(',') : []
+  return (
+    <Card title={t('Health and humanitarian access')} sub={t('Warning signals (Model I) · OCHA 3W, Insecurity Insight, HeiGIT')} right={<NatureBadge nature="derived" />}>
+      <dl className="kv">
+        <dt>{t('Watch level')}</dt><dd>{w ? <>{tx(w.watch_level)} <span className="muted small">{t('{f} of {n} observed signals raised', { f: w.n_flags, n: w.n_signals_observed })}</span></> : '—'}</dd>
+        <dt>{t('Hospital within 1 hour')}</dt><dd>{isNum(a.hospital_60) ? fmtPct(a.hospital_60, 0) : '—'} <span className="muted small">{t('potential, pre-war map')}</span></dd>
+        <dt>{t('Primary health care within 1 hour')}</dt><dd>{isNum(a.phc_60) ? fmtPct(a.phc_60, 0) : '—'}</dd>
+        <dt>{t('Population, WorldPop')}</dt><dd>{fmtInt(a.population_worldpop)} <span className="muted small">{isNum(a.worldpop_to_codps) ? t('{r}× the COD-PS figure ({p})', { r: fmtNum(a.worldpop_to_codps, 2), p: fmtInt(population) }) : ''}</span></dd>
+      </dl>
+      {flags.length > 0 && <ul className="small" style={{ margin: '8px 0', paddingInlineStart: 18 }}>{flags.map((f) => <li key={f}>{tr(SIGNAL_LABEL[f] ?? f)}</li>)}</ul>}
+      {series.length > 0 && <Chart option={opt} className="chart short" ariaLabel={t('Organisations reporting activity')}
+        table={{ columns: [t('Month'), t('Any cluster'), t('Health')], rows: series.map((x) => [String(x.month).slice(0, 7), fmtInt(x.partners_all), fmtInt(x.partners_health)]) }} />}
+      <p className="small muted">{t('Organisations that reported activities here each month (OCHA 3W). Fewer can mean withdrawal, lost access or late reports. Attack counts are for the whole state.')}</p>
+    </Card>
   )
 }
 

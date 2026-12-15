@@ -57,8 +57,9 @@ Order is deterministic (date descending, then id), so consecutive pages never ov
 | GET | `/agriculture/stress` | `geo_id`, `month` | Model D environmental stress index |
 | GET | `/markets/prices` | `commodity`, `pricetype`, `market_id` | price series, indicators, Model E forecasts and backtest |
 | GET | `/displacement` | `geo_id` | IDP figures by operation, refugees, Model F index |
+| GET | `/health-access` | – | Model I warning signals per locality, localities with no organisation reporting (3W), reported attacks on health care and aid workers, appeal funding coverage |
 | GET | `/map/layers` | – | layer catalogue with `data_nature` |
-| GET | `/map/layer/{layer}` | `ipc_official`, `ipc_phase3plus`, `model_risk`, `model_phase4`, `env_stress`, `rainfall`, `prices`, `displacement`, `coverage` | values by p-code + period + disclaimer |
+| GET | `/map/layer/{layer}` | `ipc_official`, `ipc_phase3plus`, `model_risk`, `model_phase4`, `env_stress`, `rainfall`, `prices`, `displacement`, `crop_vegetation`, `wasting_2018`, `verified_incidents`, `access_watch`, `hospital_access`, `partners_change`, `population_ratio`, `lisa_level`, `lisa_change`, `coverage` | values by p-code + period + disclaimer |
 | GET | `/regions/{geo_id}` | – | locality profile: coverage, official phase, history, model estimates, drivers, sources |
 | GET | `/models` | – | model registry |
 | GET | `/models/{model_id}/evaluation` | – | per-fold and pooled metrics, calibration, artefacts |

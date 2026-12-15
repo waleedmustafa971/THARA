@@ -85,6 +85,15 @@ SOURCES: list[Source] = [
            "authorised with attribution (Commission Decision 2011/833/EU)."),
     Source("unicef", "UNICEF Sudan / Nutrition Cluster", "Child nutrition estimates and surveys",
            "https://www.unicef.org/sudan/", "open", "Locality-level malnutrition data published on HDX."),
+    Source("worldpop", "WorldPop (University of Southampton)", "Gridded population estimates",
+           "https://www.worldpop.org/", "open", "Constrained 1 km population counts per year (CC BY 4.0)."),
+    Source("insecurity_insight", "Insecurity Insight", "Security in Numbers Database (SiND)",
+           "https://insecurityinsight.org/", "open",
+           "Attacks on health care, aid workers, water and food systems. Coordinates are censored by the provider; "
+           "THARA uses state and month only (CC BY-SA 4.0)."),
+    Source("heigit", "Heidelberg Institute for Geoinformation Technology", "Accessibility indicators",
+           "https://heigit.org/", "open",
+           "Population within travel-time bands of hospitals and primary health care, per locality (CC BY-SA 4.0)."),
     Source("copernicus", "Copernicus Data Space", "Sentinel / land products",
            "https://dataspace.copernicus.eu/", "credentials", "Requires account; connector not enabled."),
 ]
@@ -227,6 +236,55 @@ DATASETS: list[DatasetSpec] = [
         {"package": "hdx-hapi-sdn", "resources": [r"Poverty Rate for Sudan"]},
         _HDX + "hdx-hapi-sdn", "OPHI", "ADM1", "survey year", ["MPI", "headcount ratio"], "ratio",
         "Global MPI (OPHI).", "Based on pre-war surveys (2014).", 365, tags=["socioeconomic"]),
+    # ---------------- Health and humanitarian access ----------------
+    DatasetSpec(
+        "insecurity_insight_sdn", "insecurity_insight",
+        "Insecurity Insight – attacks on health care, aid workers, water and food systems (Sudan)", "hdx",
+        {"package": "sudan-violence-against-civilians-and-vital-civilian-facilities",
+         "resources": [r"Attacks on Health Care Incident Data", r"Aid Worker KIKA Incident Data",
+                       r"Water Systems Incident Data", r"Food Systems Incident Data"]},
+        _HDX + "sudan-violence-against-civilians-and-vital-civilian-facilities", "CC BY-SA 4.0", "ADM1", "monthly",
+        ["incidents", "health workers killed", "aid workers killed"], "count",
+        "Incidents compiled from news, partner and social-media reports. THARA counts incidents per state and month.",
+        "Reported incidents only, so counts follow reporting as well as events. Coordinates are censored by the "
+        "provider, so nothing below state level exists. Inside the coverage window a state-month with nothing "
+        "reported counts as 0 reported incidents; under-reporting is likely where access is lost.", 30,
+        tags=["health", "access"]),
+    DatasetSpec(
+        "heigit_health_access_sdn", "heigit", "HeiGIT – population within travel time of hospitals and primary care",
+        "hdx", {"package": "sudan-accessibility-indicators",
+                "resources": [r"hospitals_access_wide", r"primary_healthcare_access_wide"]},
+        _HDX + "sudan-accessibility-indicators", "CC BY-SA 4.0", "ADM2", "static (Feb 2026)",
+        ["population share within 30/60/120 min"], "share",
+        "Driving-time isochrones from OpenStreetMap facilities and roads, intersected with population, per locality.",
+        "Potential access to facilities mapped in OpenStreetMap: it does not know which facilities still work "
+        "after damage, looting or staff flight, so it is a pre-shock baseline, not current access.", 365,
+        tags=["health"]),
+    DatasetSpec(
+        "ocha_3w_sdn", "ocha", "OCHA Sudan 3W – organisations reporting activity per locality and month", "ocha_3w",
+        {"package": "sudan-operational-presence", "years": [2024, 2025, 2026]},
+        _HDX + "sudan-operational-presence", "CC BY 4.0", "ADM2", "monthly",
+        ["organisations reporting", "by cluster"], "count",
+        "OCHA's consolidated HRP response-monitoring 3W: which organisations reported activities in each locality "
+        "and month, by cluster. THARA keeps only counts of distinct organisations.",
+        "Counts organisations that reported, so late or missing reports lower the count as well as real "
+        "withdrawal. The latest months are often revised upward in the next release.", 30, tags=["access"]),
+    DatasetSpec(
+        "hapi_funding_sdn", "ocha", "HDX HAPI – Humanitarian funding (FTS) for Sudan", "hdx",
+        {"package": "hdx-hapi-sdn", "resources": [r"Funding for Sudan"]},
+        _HDX + "hdx-hapi-sdn", "CC BY-IGO", "national", "annual",
+        ["requirements", "funding", "coverage"], "USD",
+        "OCHA Financial Tracking Service: appeal requirements and funding received.",
+        "National only; funding is reported with a lag and keeps rising after the year ends.", 30,
+        tags=["access"]),
+    DatasetSpec(
+        "worldpop_sdn", "worldpop", "WorldPop constrained population counts, 1 km (Sudan)", "hdx",
+        {"package": "worldpop-population-counts-2015-2030-sdn", "resources": [r"sdn_pop_20(2[0-9]|30)_cn_1km\.tif$"]},
+        _HDX + "worldpop-population-counts-2015-2030-sdn", "CC BY 4.0", "ADM2 (zonal sum of 1 km grid)", "annual",
+        ["population"], "persons",
+        "WorldPop top-down constrained estimates (building footprints, covariates), summed over each locality.",
+        "A modelled projection: like COD-PS it does not reflect displacement since April 2023. Used as a second "
+        "baseline and to show where the two baselines disagree.", 180, tags=["population"]),
     # ---------------- Agriculture / FAO ----------------
     DatasetSpec(
         "faostat_qcl_sdn", "fao", "FAOSTAT Crops and livestock products – Sudan", "hdx",

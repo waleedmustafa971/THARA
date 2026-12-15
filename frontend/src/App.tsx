@@ -24,6 +24,7 @@ const FamineRisk = lazy(() => import('./pages/FamineRisk'))
 const Agriculture = lazy(() => import('./pages/Agriculture'))
 const Markets = lazy(() => import('./pages/Markets'))
 const Displacement = lazy(() => import('./pages/Displacement'))
+const HealthAccess = lazy(() => import('./pages/HealthAccess'))
 const Models = lazy(() => import('./pages/Models'))
 const Scenarios = lazy(() => import('./pages/Scenarios'))
 const Optimization = lazy(() => import('./pages/Optimization'))
@@ -35,7 +36,7 @@ const Glossary = lazy(() => import('./pages/Glossary'))
 const NAV: NavGroup[] = [
   { group: 'Situation', items: [['/', 'Overview'], ['/map', 'Sudan Map'], ['/food-security', 'Food Security'], ['/famine-risk', 'Famine Risk']] },
   { group: 'Plain language', items: [['/report', 'Situation Report'], ['/glossary', 'Terminology']] },
-  { group: 'Drivers', items: [['/agriculture', 'Agricultural Stress'], ['/markets', 'Food Markets'], ['/displacement', 'Displacement']] },
+  { group: 'Drivers', items: [['/agriculture', 'Agricultural Stress'], ['/markets', 'Food Markets'], ['/displacement', 'Displacement'], ['/health-access', 'Health & Access']] },
   { group: 'Analysis', items: [['/models', 'Predictive Models'], ['/scenarios', 'Scenario Simulator'], ['/optimization', 'Aid Optimization']] },
   { group: 'Evidence', items: [['/data', 'Data Observatory'], ['/methodology', 'Research & Methodology']] },
 ]
@@ -88,6 +89,7 @@ export default function App() {
               <Route path="/agriculture" element={<Agriculture />} />
               <Route path="/markets" element={<Markets />} />
               <Route path="/displacement" element={<Displacement />} />
+              <Route path="/health-access" element={<HealthAccess />} />
               <Route path="/models" element={<Models />} />
               <Route path="/scenarios" element={<Scenarios />} />
               <Route path="/optimization" element={<Optimization />} />
